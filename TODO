@@ -1,0 +1,22 @@
+v0.1.0:
+- .ini config files
+- Configuration for object and executable output locations
+- Clean up the hardcoded stuff
+  - Library config file with configurable paths
+  - vcvarsall.bat location & CPU architecture
+  - Look for .cpp by default as well (among other common extensions)
+- Support for Linux & gcc/clang
+  - Use pkg-config to obtain library paths
+- Compiler options needed for a "Release" build (no profiles yet though)
+
+Major features for v1.0.0:
+- Debug/Release build profiles
+- File generation:
+  - cake.ini from command line flags
+  - Solution/project files for Visual Studio and its many versions
+  - .gitignore with artifact paths
+- Incremental builds
+- Unity builds
+- Compiler & platform auto-detection
+- More or less complete set of common compiler options
+- Custom compiler flags
