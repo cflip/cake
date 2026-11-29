@@ -1,0 +1,90 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+////////////////////////////////////////////////////////////////////////////////
+
+#ifdef _WIN32
+#define CAKE_PLATFORM_WINDOWS
+#else
+#define CAKE_PLATFORM_UNKNOWN
+#endif
+
+////////////////////////////////////////////////////////////////////////////////
+
+extern const char *cake_exe_name; // argv[0]
+
+////////////////////////////////////////////////////////////////////////////////
+
+//
+// cmdbuf.c
+//
+
+struct CmdBuffer
+{
+    char  *text;
+    size_t length;
+    size_t capacity;
+};
+
+struct CmdBuffer Cmd_Init(void);
+void Cmd_Free(struct CmdBuffer *cmd);
+
+void Cmd_Append(struct CmdBuffer *cmd, const char *option);
+void Cmd_AppendFmt(struct CmdBuffer *cmd, const char *fmt, ...);
+
+//
+// cc_msvc.c
+//
+
+struct CompilerOptions
+{
+    bool enable_warnings;
+    char *object_path;
+    char *include_path;
+};
+
+// Values that can be accepted by the /SUBSYTEM flag for link.exe; the Type of executable file that the linker should generate.
+// This is a bit overkill, realistically it'll just be CONSOLE or WINDOWS for what I use this build system for.
+enum WindowsSubsystemType
+{
+    SUBSYSTEM_UNSPECIFIED,
+    SUBSYSTEM_BOOT_APPLICATION,
+    SUBSYSTEM_CONSOLE,
+    SUBSYSTEM_EFI_APPLICATION,
+    SUBSYSTEM_EFI_BOOT_SERVICE_DRIVER,
+    SUBSYSTEM_EFI_ROM,
+    SUBSYSTEM_EFI_RUNTIME_DRIVER,
+    SUBSYSTEM_NATIVE,
+    SUBSYSTEM_POSIX,
+    SUBSYSTEM_WINDOWS,
+};
+
+struct LinkerOptions
+{
+    enum WindowsSubsystemType subsystem;
+    char *library_path;
+    char *library_file;
+};
+
+void FormatCompilerFlags(const struct CompilerOptions *options, struct CmdBuffer *cmd);
+void FormatLinkerFlags(const struct LinkerOptions *options, struct CmdBuffer *cmd);
+
+//
+// osutil.c
+//
+
+bool OS_CreateDirectory(const char *path);
+
+//
+// msvc.c
+//
+
+#if defined(CAKE_PLATFORM_WINDOWS)
+
+bool HasMSVCEnvironment(void);
+bool SetMSVCEnvironmentVars(void);
+
+#endif
