@@ -1,4 +1,5 @@
 v0.1.0:
+- Detect CPU arch and use in lib path
 - .ini config files
 - Configuration for object and executable output locations
 - Clean up the hardcoded stuff
@@ -20,3 +21,5 @@ Major features for v1.0.0:
 - Compiler & platform auto-detection
 - More or less complete set of common compiler options
 - Custom compiler flags
+- Bad input handling
+- Better memory allocation handling
