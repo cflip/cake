@@ -88,3 +88,22 @@ bool HasMSVCEnvironment(void);
 bool SetMSVCEnvironmentVars(void);
 
 #endif
+
+//
+// target.c
+//
+
+struct Target
+{
+    struct Target *next;
+    char *name;
+    char *source;
+    char *library;
+};
+
+struct Target *Target_Create(char *name);
+
+void Target_AddSource(struct Target *target, char *source);
+void Target_AddLibraries(struct Target *target, char *libraries);
+
+extern struct Target *cake_first_target, *cake_last_target;
