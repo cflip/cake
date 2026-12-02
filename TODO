@@ -1,5 +1,4 @@
 v0.1.0:
-- .ini config files
 - Configuration for object and executable output locations
 - Clean up the hardcoded stuff
   - Library config file with configurable paths

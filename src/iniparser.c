@@ -1,0 +1,68 @@
+#include "cake.h"
+
+#include <ctype.h>
+#include <stdio.h>
+#include <string.h>
+
+void INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback)
+{
+    FILE *fp = fopen(filename, "r");
+    if (!fp)
+    {
+        return;
+    }
+
+    char line[256];
+    int line_num = 0;
+    void *section_data = NULL;
+
+    while (fgets(line, sizeof(line), fp) != NULL)
+    {
+        char *head = line;
+
+        line_num++;
+
+        while (isspace(*head)) head++;
+
+        switch (*head)
+        {
+        case '\0':
+        case ';':
+            continue;
+        case '[': {
+            char *end = strchr(head, ']');
+            if (end == NULL)
+            {
+                fprintf(stderr, "%s:%d - section missing closing square bracket\n", filename, line_num);
+                // Strip newline char, once again bounds checking is not needed
+                // as this code is only reached if a '[' exists at the beginning.
+                head[strlen(head)-1] = '\0';
+            }
+            else
+                *end = '\0';
+            section_data = section_callback(head + 1);
+            break;
+        }
+        default: {
+            char *equ = strchr(head, '=');
+            if (equ == NULL)
+            {
+                fprintf(stderr, "%s:%d - key is missing value\n", filename, line_num);
+                return;
+            }
+
+            *equ = '\0';                    // split key and value over '='
+            equ++;                          // move equ head into value substring
+            while (isspace(*equ)) equ++;    // skip whitespace at start of value substring
+            // Don't worry about out-of-bounds here, it's guaranteed that it will be a null byte before `equ`
+            equ[strlen(equ)-1] = '\0';      // strip newline char from value
+
+            // TODO: Strip whitespace chars from key substring
+            prop_callback(section_data, head, equ);
+            break;
+        }
+        }
+    }
+    
+    fclose(fp);
+}

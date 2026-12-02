@@ -36,6 +36,16 @@ void Cmd_Append(struct CmdBuffer *cmd, const char *option);
 void Cmd_AppendFmt(struct CmdBuffer *cmd, const char *fmt, ...);
 
 //
+// iniparser.c
+//
+
+// NOTE: Strings passed here are temporary
+typedef void *(*IniSectionCallback)(const char *section);
+typedef void (*IniPropertyCallback)(void *section_data, const char *key, const char *value);
+
+void INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback);
+
+//
 // cc_msvc.c
 //
 
@@ -110,8 +120,10 @@ struct Target
 };
 
 struct Target *Target_Create(char *name);
+struct Target *Target_Find(const char *name);
+struct Target *Target_FindOrCreate(char *name);
 
 void Target_AddSource(struct Target *target, char *source);
 void Target_AddLibraries(struct Target *target, char *libraries);
 
-extern struct Target *cake_first_target, *cake_last_target;
+extern struct Target *cake_first_target;

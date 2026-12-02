@@ -6,8 +6,34 @@
 
 const char *cake_exe_name = NULL;
 
+void *HandleSection(const char *section)
+{
+    return Target_Create(strdup(section));
+}
+
+void HandleKeyValue(void *section_data, const char *key, const char *value)
+{
+    struct Target *last_target = (struct Target *)section_data;
+
+    if (strcmp(key, "src") == 0)
+    {
+        Target_AddSource(last_target, strdup(value));
+    }
+    else if (strcmp(key, "lib") == 0)
+    {
+        Target_AddLibraries(last_target, strdup(value));
+    }
+    else
+    {
+        // TODO: This should also print file and line number
+        fprintf(stderr, "%s: unknown property '%s'\n", cake_exe_name, key);
+    }
+}
+
 int ParseArgs(char *argv[])
 {
+    struct Target *last_target = NULL;
+
     for (char **argp = &argv[1]; *argp != NULL; argp++)
     {
         char *arg = *argp;
@@ -17,10 +43,10 @@ int ParseArgs(char *argv[])
             switch (arg[1])
             {
             case 'l':
-                Target_AddLibraries(cake_last_target, *(++argp));
+                Target_AddLibraries(last_target, *(++argp));
                 break;
             case 's':
-                Target_AddSource(cake_last_target, *(++argp));
+                Target_AddSource(last_target, *(++argp));
                 break;
             default:
                 fprintf(stderr, "%s: unknown option '%c'\n", cake_exe_name, arg[1]);
@@ -29,7 +55,7 @@ int ParseArgs(char *argv[])
         }
         else
         {
-            Target_Create(arg);
+            last_target = Target_FindOrCreate(arg);
         }
     }
 
@@ -109,6 +135,8 @@ int BuildTarget(const struct Target *target, const char *compiler, struct Compil
 int main(int argc, char *argv[])
 {
     cake_exe_name = argv[0];
+
+    INI_ParseFile("cake.ini", HandleSection, HandleKeyValue);
 
     if (ParseArgs(argv) != 0)
     {
