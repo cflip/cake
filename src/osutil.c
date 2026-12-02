@@ -18,4 +18,16 @@ bool OS_CreateDirectory(const char *path)
     return true;
 }
 
+enum CPUArch OS_GetCPUArch(void)
+{
+    SYSTEM_INFO si;
+    GetSystemInfo(&si);
+    switch (si.wProcessorArchitecture)
+    {
+    case PROCESSOR_ARCHITECTURE_INTEL: return CPU_ARCH_X86;
+    case PROCESSOR_ARCHITECTURE_AMD64: return CPU_ARCH_X64;
+    }
+    return CPU_ARCH_UNKNOWN;
+}
+
 #endif

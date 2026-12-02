@@ -51,7 +51,19 @@ int BuildTarget(const struct Target *target, const char *compiler, struct Compil
     {
         cflags.include_path = "E:\\Code\\SDL3-3.4.20\\include";
         lflags.subsystem = SUBSYSTEM_WINDOWS;
-        lflags.library_path = "E:\\Code\\SDL3-3.4.20\\lib\\x64";
+        // TODO: Host platform may not match the compiler/target platform architecture; there should be other checks/configs.
+        // TODO: Probably a good idea to cache this value
+        switch (OS_GetCPUArch())
+        {
+        case CPU_ARCH_X86:
+            lflags.library_path = "E:\\Code\\SDL3-3.4.20\\lib\\x86";
+            break;
+        case CPU_ARCH_X64:
+            lflags.library_path = "E:\\Code\\SDL3-3.4.20\\lib\\x64";
+            break;
+        case CPU_ARCH_UNKNOWN:
+            return 1;
+        }
         lflags.library_file = "SDL3.lib";
     }
 

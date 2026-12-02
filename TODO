@@ -1,5 +1,4 @@
 v0.1.0:
-- Detect CPU arch and use in lib path
 - .ini config files
 - Configuration for object and executable output locations
 - Clean up the hardcoded stuff
@@ -11,6 +10,7 @@ v0.1.0:
 - Compiler options needed for a "Release" build (no profiles yet though)
 
 Major features for v1.0.0:
+- File change detection (including headers)
 - Debug/Release build profiles
 - File generation:
   - cake.ini from command line flags

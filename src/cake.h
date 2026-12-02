@@ -76,7 +76,15 @@ void FormatLinkerFlags(const struct LinkerOptions *options, struct CmdBuffer *cm
 // osutil.c
 //
 
+enum CPUArch
+{
+    CPU_ARCH_UNKNOWN,
+    CPU_ARCH_X86,
+    CPU_ARCH_X64,
+};
+
 bool OS_CreateDirectory(const char *path);
+enum CPUArch OS_GetCPUArch(void);
 
 //
 // msvc.c
