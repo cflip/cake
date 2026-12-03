@@ -6,6 +6,8 @@
 
 const char *cake_exe_name = NULL;
 
+static bool had_cmdline_targets = false;
+
 void *HandleSection(const char *section)
 {
     return Target_Create(strdup(section));
@@ -56,6 +58,9 @@ int ParseArgs(char *argv[])
         else
         {
             last_target = Target_FindOrCreate(arg);
+            // Targets specified on the command line are always built
+            last_target->needs_build = true;
+            had_cmdline_targets = true;
         }
     }
 
@@ -150,6 +155,12 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
+    if (!had_cmdline_targets)
+    {
+        // Default to building the first target in the build script if the user didn't specify a target.
+        cake_first_target->needs_build = true;
+    }
+
     if (!HasMSVCEnvironment())
     {
         printf("adding MSVC tools to environment...\n");
@@ -180,6 +191,8 @@ int main(int argc, char *argv[])
 
     for (struct Target *target = cake_first_target; target != NULL; target = target->next)
     {
+        if (!target->needs_build)
+            continue;
         BuildTarget(target, compiler, cflags, lflags);
     }
 

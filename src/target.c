@@ -15,6 +15,7 @@ struct Target *Target_Create(char *name)
     target->name = name;
     target->source = NULL;
     target->library = NULL;
+    target->needs_build = false;
     
     if (cake_first_target == NULL)
     {
@@ -32,7 +33,7 @@ struct Target *Target_Create(char *name)
 
 struct Target *Target_Find(const char *name)
 {
-    for (struct Target *t = cake_first_target; t != NULL; t++)
+    for (struct Target *t = cake_first_target; t != NULL; t = t->next)
     {
         if (strcmp(t->name, name) == 0)
             return t;

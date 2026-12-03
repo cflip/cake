@@ -117,6 +117,7 @@ struct Target
     char *name;
     char *source;
     char *library;
+    bool needs_build;
 };
 
 struct Target *Target_Create(char *name);
