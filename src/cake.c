@@ -6,6 +6,15 @@
 
 const char *cake_exe_name = NULL;
 
+enum CakeTask
+{
+    CAKE_TASK_BUILD,
+    CAKE_TASK_BUILD_ALL,
+    CAKE_TASK_LIST_TARGETS,
+};
+
+static enum CakeTask cake_task = CAKE_TASK_BUILD;
+
 static bool had_cmdline_targets = false;
 
 void *HandleSection(const char *section)
@@ -44,6 +53,14 @@ int ParseArgs(char *argv[])
         {
             switch (arg[1])
             {
+            // TODO: What do to if multiple tasks are given? Do them all or error?
+            case 'A':
+                cake_task = CAKE_TASK_BUILD_ALL;
+                break;
+            case 'L':
+                cake_task = CAKE_TASK_LIST_TARGETS;
+                break;
+
             case 'l':
                 Target_AddLibraries(last_target, *(++argp));
                 break;
@@ -155,6 +172,16 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
+    if (cake_task == CAKE_TASK_LIST_TARGETS)
+    {
+        printf("Available targets:\n\n");
+        for (struct Target *target = cake_first_target; target != NULL; target = target->next)
+        {
+            printf("%s\n", target->name);
+        }
+        return EXIT_SUCCESS;
+    }
+
     if (!had_cmdline_targets)
     {
         // Default to building the first target in the build script if the user didn't specify a target.
@@ -191,7 +218,7 @@ int main(int argc, char *argv[])
 
     for (struct Target *target = cake_first_target; target != NULL; target = target->next)
     {
-        if (!target->needs_build)
+        if (cake_task != CAKE_TASK_BUILD_ALL && !target->needs_build)
             continue;
         BuildTarget(target, compiler, cflags, lflags);
     }
