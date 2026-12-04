@@ -14,7 +14,7 @@ struct Target *Target_Create(char *name)
     target->next = NULL;
     target->name = name;
     target->source = NULL;
-    target->library = NULL;
+    target->libraries = NULL;
     target->needs_build = false;
     
     if (cake_first_target == NULL)
@@ -64,6 +64,5 @@ void Target_AddLibraries(struct Target *target, char *libraries)
     // TODO: If `target == NULL`, then these should be global options
     if (target == NULL)
         return;
-    // TODO: `libraries` should be allowed to have multiple names separated with a comma
-    target->library = libraries;
+    target->libraries = libraries;
 }

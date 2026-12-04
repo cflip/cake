@@ -141,7 +141,7 @@ void AddLibraryProperty(void *section_data, const char *key, const char *value)
             if (strcmp(SUBSYSTEM_NAMES[i], value) == 0)
             {
                 lib->subsystem = i + 1;
-                break;
+                return;
             }
         }
         fprintf(stderr, "%s: unknown subsystem type '%s'\n", lib->name, value);
@@ -150,6 +150,50 @@ void AddLibraryProperty(void *section_data, const char *key, const char *value)
     {
         fprintf(stderr, "%s: unknown property '%s'\n", lib->name, key);
     }
+}
+
+struct Library *FindLibraryByName(const char *name)
+{
+    for (struct Library *lib = libraries; lib != NULL; lib = lib->next)
+    {
+        if (strcmp(lib->name, name) == 0)
+            return lib;
+    }
+    return NULL;
+}
+
+bool AddTargetLibraries(const struct Target *target, struct CmdBuffer *cflags, struct CmdBuffer *lflags)
+{
+    char *lib_name = strtok(target->libraries, " ,");
+
+    while (lib_name != NULL)
+    {
+        struct Library *lib = FindLibraryByName(lib_name);
+        if (lib == NULL)
+        {
+            fprintf(stderr, "%s: target '%s' has unknown library '%s'\n", cake_exe_name, target->name, lib_name);
+            return false;
+        }
+
+        // TODO: cl.exe-specific command line flags here
+        // I need to do a larger refactor where compiler options are added directly from multiple sources,
+        // rather than being accumulated in a struct in memory.
+        if (lib->include_path)
+            Cmd_AppendFmt(cflags, "/I%s", lib->include_path);
+        if (lib->library_path)
+            Cmd_AppendFmt(lflags, "/LIBPATH:%s", lib->library_path);
+        if (lib->library_file)
+            Cmd_Append(lflags, lib->library_file);
+        if (lib->subsystem != SUBSYSTEM_UNSPECIFIED)
+        {
+            // assert(lib->subsystem > SUBSYSTEM_UNSPECIFIED && lib->subsystem <= SUBSYSTEM_WINDOWS);
+            Cmd_AppendFmt(lflags, "/SUBSYSTEM:%s", SUBSYSTEM_NAMES[lib->subsystem - 1]);
+        }
+
+        lib_name = strtok(NULL, " ,");
+    }
+
+    return true;
 }
 
 int BuildTarget(const struct Target *target, const char *compiler, struct CompilerOptions cflags, struct LinkerOptions lflags)
@@ -163,26 +207,14 @@ int BuildTarget(const struct Target *target, const char *compiler, struct Compil
 
     printf("\nbuilding %s\n", target->name);
 
-    if (target->library != NULL)
-    {
-        for (const struct Library *lib = libraries; lib != NULL; lib = lib->next)
-        {
-            if (strcmp(lib->name, target->library) != 0)
-                continue;
-            if (lib->include_path)
-                cflags.include_path = lib->include_path;
-            if (lib->library_path)
-                lflags.library_path = lib->library_path;
-            if (lib->library_file)
-                lflags.library_file = lib->library_file;
-            if (lib->subsystem != SUBSYSTEM_UNSPECIFIED)
-                lflags.subsystem = lib->subsystem;
-        }
-    }
-    
     FormatCompilerFlags(&cflags, &ccmd);
     FormatLinkerFlags(&lflags, &lcmd);
 
+    if (target->libraries != NULL && !AddTargetLibraries(target, &ccmd, &lcmd))
+    {
+        return 1;
+    }
+    
     printf("CFLAGS:   %s\n", ccmd.text);
     printf("LFLAGS:   %s\n", lcmd.text);
 

@@ -117,7 +117,8 @@ struct Target
     struct Target *next;
     char *name;
     char *source;
-    char *library;
+    // May contain multiple libraries comma separated
+    char *libraries;
     bool needs_build;
 };
 
