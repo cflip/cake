@@ -71,6 +71,7 @@ enum WindowsSubsystemType
     SUBSYSTEM_POSIX,
     SUBSYSTEM_WINDOWS,
 };
+extern const char *SUBSYSTEM_NAMES[];
 
 struct LinkerOptions
 {

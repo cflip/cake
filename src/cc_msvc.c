@@ -1,5 +1,19 @@
 #include "cake.h"
 
+#include <assert.h>
+
+const char *SUBSYSTEM_NAMES[] = {
+    "BOOT_APPLICATION",
+    "CONSOLE",
+    "EFI_APPLICATION",
+    "EFI_BOOT_SERVICE_DRIVER",
+    "EFI_ROM",
+    "EFI_RUNTIME_DRIVER",
+    "NATIVE",
+    "POSIX",
+    "WINDOWS",
+};
+
 void FormatCompilerFlags(const struct CompilerOptions *options, struct CmdBuffer *cmd)
 {
     Cmd_Append(cmd, "/nologo");
@@ -22,20 +36,9 @@ void FormatCompilerFlags(const struct CompilerOptions *options, struct CmdBuffer
 
 void FormatLinkerFlags(const struct LinkerOptions *options, struct CmdBuffer *cmd)
 {
-    static const char *SUBSYSTEM_NAMES[] = {
-        "BOOT_APPLICATION",
-        "CONSOLE",
-        "EFI_APPLICATION",
-        "EFI_BOOT_SERVICE_DRIVER",
-        "EFI_ROM",
-        "EFI_RUNTIME_DRIVER",
-        "NATIVE",
-        "POSIX",
-        "WINDOWS",
-    };
-
     if (options->subsystem != SUBSYSTEM_UNSPECIFIED)
     {
+        assert(options->subsystem > SUBSYSTEM_UNSPECIFIED && options->subsystem <= SUBSYSTEM_WINDOWS);
         Cmd_AppendFmt(cmd, "/SUBSYSTEM:%s", SUBSYSTEM_NAMES[options->subsystem - 1]);
     }
 

@@ -84,6 +84,74 @@ int ParseArgs(char *argv[])
     return 0;
 }
 
+struct Library
+{
+    struct Library *next;
+    char const *name;
+    char *include_path;
+    char *library_path;
+    char *library_file;
+    enum WindowsSubsystemType subsystem;
+};
+
+static struct Library *libraries = NULL;
+
+void *AddLibrarySection(const char *section)
+{
+    struct Library *lib;
+
+    lib = malloc(sizeof(struct Library));
+
+    memset(lib, 0, sizeof(struct Library));
+
+    lib->next = libraries;
+    lib->name = strdup(section);
+
+    libraries = lib;
+
+    return lib;
+}
+
+void AddLibraryProperty(void *section_data, const char *key, const char *value)
+{
+    struct Library *lib = (struct Library *)section_data;
+
+    if (section_data == NULL)
+    {
+        fprintf(stderr, "%s: property '%s' missing section\n", cake_exe_name, key);
+        return;
+    }
+
+    if (strcmp(key, "include") == 0)
+    {
+        lib->include_path = strdup(value);
+    }
+    else if (strcmp(key, "libpath") == 0)
+    {
+        lib->library_path = strdup(value);
+    }
+    else if (strcmp(key, "libfile") == 0)
+    {
+        lib->library_file = strdup(value);
+    }
+    else if (strcmp(key, "subsystem") == 0)
+    {
+        for (int i = 0; i < SUBSYSTEM_WINDOWS; i++)
+        {
+            if (strcmp(SUBSYSTEM_NAMES[i], value) == 0)
+            {
+                lib->subsystem = i + 1;
+                break;
+            }
+        }
+        fprintf(stderr, "%s: unknown subsystem type '%s'\n", lib->name, value);
+    }
+    else
+    {
+        fprintf(stderr, "%s: unknown property '%s'\n", lib->name, key);
+    }
+}
+
 int BuildTarget(const struct Target *target, const char *compiler, struct CompilerOptions cflags, struct LinkerOptions lflags)
 {
     struct CmdBuffer cmd = Cmd_Init();
@@ -95,26 +163,23 @@ int BuildTarget(const struct Target *target, const char *compiler, struct Compil
 
     printf("\nbuilding %s\n", target->name);
 
-    if (target->library && strcmp(target->library, "sdl3") == 0)
+    if (target->library != NULL)
     {
-        cflags.include_path = "E:\\Code\\SDL3-3.4.20\\include";
-        lflags.subsystem = SUBSYSTEM_WINDOWS;
-        // TODO: Host platform may not match the compiler/target platform architecture; there should be other checks/configs.
-        // TODO: Probably a good idea to cache this value
-        switch (OS_GetCPUArch())
+        for (const struct Library *lib = libraries; lib != NULL; lib = lib->next)
         {
-        case CPU_ARCH_X86:
-            lflags.library_path = "E:\\Code\\SDL3-3.4.20\\lib\\x86";
-            break;
-        case CPU_ARCH_X64:
-            lflags.library_path = "E:\\Code\\SDL3-3.4.20\\lib\\x64";
-            break;
-        case CPU_ARCH_UNKNOWN:
-            return 1;
+            if (strcmp(lib->name, target->library) != 0)
+                continue;
+            if (lib->include_path)
+                cflags.include_path = lib->include_path;
+            if (lib->library_path)
+                lflags.library_path = lib->library_path;
+            if (lib->library_file)
+                lflags.library_file = lib->library_file;
+            if (lib->subsystem != SUBSYSTEM_UNSPECIFIED)
+                lflags.subsystem = lib->subsystem;
         }
-        lflags.library_file = "SDL3.lib";
     }
-
+    
     FormatCompilerFlags(&cflags, &ccmd);
     FormatLinkerFlags(&lflags, &lcmd);
 
@@ -158,6 +223,7 @@ int main(int argc, char *argv[])
 {
     cake_exe_name = argv[0];
 
+    INI_ParseFile("libraries.ini", AddLibrarySection, AddLibraryProperty);
     INI_ParseFile("cake.ini", HandleSection, HandleKeyValue);
 
     if (ParseArgs(argv) != 0)

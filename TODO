@@ -1,7 +1,6 @@
 v0.1.0:
 - Configuration for object and executable output locations
 - Clean up the hardcoded stuff
-  - Library config file with configurable paths
   - vcvarsall.bat location & CPU architecture
   - Look for .cpp by default as well (among other common extensions)
 - Support for Linux & gcc/clang
