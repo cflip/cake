@@ -36,6 +36,10 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
                 fprintf(stderr, "%s:%d - section missing closing square bracket\n", filename, line_num);
                 // Strip newline char, once again bounds checking is not needed
                 // as this code is only reached if a '[' exists at the beginning.
+
+                // BUG: Like below, this may remove a useful char if the last line doesn't have a newline.
+                // In this case however, it only becomes an issue if there is a section header on the last
+                // line, and it doesn't have a closing square bracket, which are both bad form for ini files.
                 head[strlen(head)-1] = '\0';
             }
             else
@@ -55,9 +59,10 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
             equ++;                          // move equ head into value substring
             while (isspace(*equ)) equ++;    // skip whitespace at start of value substring
             // Don't worry about out-of-bounds here, it's guaranteed that it will be a null byte before `equ`
+            // BUG: If the last line in a file does not have a newline, this strips the last char of the value
             equ[strlen(equ)-1] = '\0';      // strip newline char from value
 
-            // TODO: Strip whitespace chars from key substring
+            // BUG: key substring may still have whitespace chars at the end
             prop_callback(section_data, head, equ);
             break;
         }
