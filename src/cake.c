@@ -224,11 +224,12 @@ int BuildTarget(const struct Target *target, const char *compiler, struct Compil
 
     if (target->source != NULL)
     {
-        Cmd_AppendFmt(&cmd, "/Fe%s", target->name);
+        Cmd_AppendFmt(&cmd, "/Fe%s%s", cflags.binary_path, target->name);
         Cmd_Append(&cmd, target->source);
     }
     else
     {
+        Cmd_AppendFmt(&cmd, "/Fe%s", cflags.binary_path);
         Cmd_AppendFmt(&cmd, "%s.c", target->name);
     }
 
@@ -304,18 +305,22 @@ int main(int argc, char *argv[])
 
     struct CompilerOptions cflags = {
         .enable_warnings = true,
+        .binary_path = ".bin\\",
         .object_path = ".build\\",
     };
 
     struct LinkerOptions lflags = { 0 };
 
-    if (cflags.object_path)
+    if (cflags.binary_path != NULL && !OS_CreateDirectory(cflags.binary_path))
     {
-        if (!OS_CreateDirectory(cflags.object_path))
-        {
-            fprintf(stderr, "%s: unable to create build dir\n", cake_exe_name);
-            return EXIT_FAILURE;
-        }
+        fprintf(stderr, "%s: unable to create binary dir '%s'\n", cake_exe_name, cflags.binary_path);
+        return EXIT_FAILURE;
+    }
+
+    if (cflags.object_path != NULL && !OS_CreateDirectory(cflags.object_path))
+    {
+        fprintf(stderr, "%s: unable to create build dir '%s'\n", cake_exe_name, cflags.object_path);
+        return EXIT_FAILURE;
     }
 
     const char *compiler = "cl";

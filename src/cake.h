@@ -55,6 +55,7 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
 struct CompilerOptions
 {
     bool enable_warnings;
+    char *binary_path;
     char *object_path;
     char *include_path;
 };
