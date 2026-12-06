@@ -5,6 +5,7 @@
 #include <string.h>
 
 const char *cake_exe_name = NULL;
+char cake_config_path[CAKE_MAX_PATH];
 
 enum CakeTask
 {
@@ -253,9 +254,15 @@ int BuildTarget(const struct Target *target, const char *compiler, struct Compil
 
 int main(int argc, char *argv[])
 {
+    char libraries_path[256];
     cake_exe_name = argv[0];
 
-    INI_ParseFile("libraries.ini", AddLibrarySection, AddLibraryProperty);
+    OS_GetConfigPath(cake_config_path);
+    strncpy(libraries_path, cake_config_path, sizeof(libraries_path));
+    strncat(libraries_path, "/libraries.ini", sizeof(libraries_path));
+
+    INI_ParseFile(libraries_path, AddLibrarySection, AddLibraryProperty);
+
     INI_ParseFile("cake.ini", HandleSection, HandleKeyValue);
 
     if (ParseArgs(argv) != 0)

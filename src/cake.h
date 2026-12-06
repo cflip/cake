@@ -12,9 +12,12 @@
 #define CAKE_PLATFORM_UNKNOWN
 #endif
 
+#define CAKE_MAX_PATH 260
+
 ////////////////////////////////////////////////////////////////////////////////
 
 extern const char *cake_exe_name; // argv[0]
+extern char cake_config_path[CAKE_MAX_PATH];
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -96,6 +99,7 @@ enum CPUArch
 
 bool OS_CreateDirectory(const char *path);
 enum CPUArch OS_GetCPUArch(void);
+void OS_GetConfigPath(char *path);
 
 //
 // msvc.c

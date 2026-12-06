@@ -30,4 +30,14 @@ enum CPUArch OS_GetCPUArch(void)
     return CPU_ARCH_UNKNOWN;
 }
 
+void OS_GetConfigPath(char *path)
+{
+    GetModuleFileNameA(NULL, path, CAKE_MAX_PATH);
+    char *end = strrchr(path, '\\');
+    if (end != NULL)
+    {
+        *end = '\0';
+    }
+}
+
 #endif
