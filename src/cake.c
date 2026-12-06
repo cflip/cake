@@ -42,6 +42,19 @@ void HandleKeyValue(void *section_data, const char *key, const char *value)
     }
 }
 
+void PrintUsage(void)
+{
+    printf(
+        "Usage: %s [global options] <target> [target options]...\n\n"
+        "Global options:\n"
+        "\t-A\tBuild all targets in `cake.ini`\n"
+        "\t-L\tList available targets without building\n\n"
+        "Target options:\n"
+        "\t-s [src]\tSpecify name of source file(s)\n"
+        "\t-l [lib]\tAdd a library, or multiple libraries separated by commas\n"
+        , cake_exe_name);
+}
+
 int ParseArgs(char *argv[])
 {
     struct Target *last_target = NULL;
@@ -268,7 +281,7 @@ int main(int argc, char *argv[])
 
     if (ParseArgs(argv) != 0)
     {
-        // TODO: Print usage
+        PrintUsage();
         return EXIT_FAILURE;
     }
 
