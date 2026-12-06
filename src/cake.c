@@ -20,7 +20,7 @@ static bool had_cmdline_targets = false;
 
 void *HandleSection(const char *section)
 {
-    return Target_Create(strdup(section));
+    return Target_Create(_strdup(section));
 }
 
 void HandleKeyValue(void *section_data, const char *key, const char *value)
@@ -29,11 +29,11 @@ void HandleKeyValue(void *section_data, const char *key, const char *value)
 
     if (strcmp(key, "src") == 0)
     {
-        Target_AddSource(last_target, strdup(value));
+        Target_AddSource(last_target, _strdup(value));
     }
     else if (strcmp(key, "lib") == 0)
     {
-        Target_AddLibraries(last_target, strdup(value));
+        Target_AddLibraries(last_target, _strdup(value));
     }
     else
     {
@@ -119,7 +119,7 @@ void *AddLibrarySection(const char *section)
     memset(lib, 0, sizeof(struct Library));
 
     lib->next = libraries;
-    lib->name = strdup(section);
+    lib->name = _strdup(section);
 
     libraries = lib;
 
@@ -138,15 +138,15 @@ void AddLibraryProperty(void *section_data, const char *key, const char *value)
 
     if (strcmp(key, "include") == 0)
     {
-        lib->include_path = strdup(value);
+        lib->include_path = _strdup(value);
     }
     else if (strcmp(key, "libpath") == 0)
     {
-        lib->library_path = strdup(value);
+        lib->library_path = _strdup(value);
     }
     else if (strcmp(key, "libfile") == 0)
     {
-        lib->library_file = strdup(value);
+        lib->library_file = _strdup(value);
     }
     else if (strcmp(key, "subsystem") == 0)
     {
@@ -178,7 +178,8 @@ struct Library *FindLibraryByName(const char *name)
 
 bool AddTargetLibraries(const struct Target *target, struct CmdBuffer *cflags, struct CmdBuffer *lflags)
 {
-    char *lib_name = strtok(target->libraries, " ,");
+    char *strtok_ctx = NULL;
+    char *lib_name = strtok_s(target->libraries, " ,", &strtok_ctx);
 
     while (lib_name != NULL)
     {
@@ -204,7 +205,7 @@ bool AddTargetLibraries(const struct Target *target, struct CmdBuffer *cflags, s
             Cmd_AppendFmt(lflags, "/SUBSYSTEM:%s", SUBSYSTEM_NAMES[lib->subsystem - 1]);
         }
 
-        lib_name = strtok(NULL, " ,");
+        lib_name = strtok_s(NULL, " ,", &strtok_ctx);
     }
 
     return true;
@@ -272,8 +273,12 @@ int main(int argc, char *argv[])
     cake_exe_name = argv[0];
 
     OS_GetConfigPath(cake_config_path);
-    strncpy(libraries_path, cake_config_path, sizeof(libraries_path));
-    strncat(libraries_path, "/libraries.ini", sizeof(libraries_path));
+    if (
+        strncpy_s(libraries_path, sizeof(libraries_path), cake_config_path, sizeof(libraries_path)) == STRUNCATE ||
+        strncat_s(libraries_path, sizeof(libraries_path), "/libraries.ini", sizeof(libraries_path)) == STRUNCATE)
+    {
+        fprintf(stderr, "%s: library config path truncated to '%s'\n", cake_exe_name, libraries_path);
+    }
 
     INI_ParseFile(libraries_path, AddLibrarySection, AddLibraryProperty);
 
