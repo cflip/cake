@@ -83,14 +83,15 @@ int ParseArgs(char *argv[])
     return 0;
 }
 
-void *TargetIniSection(const char *section)
+void *TargetIniSection(struct IniParserState *parser, const char *section)
 {
+    (void)parser;
     return Target_Create(_strdup(section));
 }
 
-void TargetIniProperty(void *section_data, const char *key, const char *value)
+void TargetIniProperty(struct IniParserState *parser, const char *key, const char *value)
 {
-    struct Target *last_target = (struct Target *)section_data;
+    struct Target *last_target = (struct Target *)parser->section_data;
 
     if (strcmp(key, "src") == 0)
     {
@@ -102,23 +103,23 @@ void TargetIniProperty(void *section_data, const char *key, const char *value)
     }
     else
     {
-        // TODO: This should also print file and line number
-        fprintf(stderr, "%s: unknown property '%s'\n", cake_exe_name, key);
+        fprintf(stderr, "%s:%zu: unknown property '%s'\n", parser->file, parser->line, key);
     }
 }
 
-void *LibraryIniSection(const char *section)
+void *LibraryIniSection(struct IniParserState *parser, const char *section)
 {
+    (void)parser;
     return Library_Create(_strdup(section));
 }
 
-void LibraryIniProperty(void *section_data, const char *key, const char *value)
+void LibraryIniProperty(struct IniParserState *parser, const char *key, const char *value)
 {
-    struct Library *lib = (struct Library *)section_data;
+    struct Library *lib = (struct Library *)parser->section_data;
 
-    if (section_data == NULL)
+    if (lib == NULL)
     {
-        fprintf(stderr, "%s: property '%s' missing section\n", cake_exe_name, key);
+        fprintf(stderr, "%s:%zu: property '%s' missing section\n", parser->file, parser->line, key);
         return;
     }
 
@@ -144,11 +145,11 @@ void LibraryIniProperty(void *section_data, const char *key, const char *value)
                 return;
             }
         }
-        fprintf(stderr, "%s: unknown subsystem type '%s'\n", lib->name, value);
+        fprintf(stderr, "%s:%zu: unknown subsystem type '%s'\n", parser->file, parser->line, value);
     }
     else
     {
-        fprintf(stderr, "%s: unknown property '%s'\n", lib->name, key);
+        fprintf(stderr, "%s:%zu: unknown property '%s'\n", parser->file, parser->line, key);
     }
 }
 

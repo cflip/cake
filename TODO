@@ -1,7 +1,6 @@
 Bugs:
 - INI parser doesn't handle edge cases
 - Command line parser doesn't handle edge cases
-- Not all .ini file errors report file and line number
 
 Incomplete features:
 - Global compiler options / build property inheritance

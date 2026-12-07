@@ -6,6 +6,12 @@
 
 void INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback)
 {
+    struct IniParserState state = {
+        .section_data = NULL,
+        .file = filename,
+        .line = 0
+    };
+
     FILE *fp = fopen(filename, "r");
     if (!fp)
     {
@@ -13,14 +19,12 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
     }
 
     char line[256];
-    int line_num = 0;
-    void *section_data = NULL;
 
     while (fgets(line, sizeof(line), fp) != NULL)
     {
         char *head = line;
 
-        line_num++;
+        state.line++;
 
         while (isspace(*head)) head++;
 
@@ -33,7 +37,7 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
             char *end = strchr(head, ']');
             if (end == NULL)
             {
-                fprintf(stderr, "%s:%d - section missing closing square bracket\n", filename, line_num);
+                fprintf(stderr, "%s:%zu: section missing closing square bracket\n", filename, state.line);
                 // Strip newline char, once again bounds checking is not needed
                 // as this code is only reached if a '[' exists at the beginning.
 
@@ -44,14 +48,14 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
             }
             else
                 *end = '\0';
-            section_data = section_callback(head + 1);
+            state.section_data = section_callback(&state, head + 1);
             break;
         }
         default: {
             char *equ = strchr(head, '=');
             if (equ == NULL)
             {
-                fprintf(stderr, "%s:%d - key is missing value\n", filename, line_num);
+                fprintf(stderr, "%s:%zu: key is missing value\n", filename, state.line);
                 return;
             }
 
@@ -63,7 +67,7 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
             equ[strlen(equ)-1] = '\0';      // strip newline char from value
 
             // BUG: key substring may still have whitespace chars at the end
-            prop_callback(section_data, head, equ);
+            prop_callback(&state, head, equ);
             break;
         }
         }

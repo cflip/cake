@@ -51,9 +51,16 @@ void Cmd_AppendFmt(struct CmdBuffer *cmd, const char *fmt, ...);
 // iniparser.c
 //
 
+struct IniParserState
+{
+    void *section_data;
+    const char *file;
+    size_t line;
+};
+
 // NOTE: Strings passed here are temporary
-typedef void *(*IniSectionCallback)(const char *section);
-typedef void (*IniPropertyCallback)(void *section_data, const char *key, const char *value);
+typedef void *(*IniSectionCallback)(struct IniParserState *, const char *section);
+typedef void (*IniPropertyCallback)(struct IniParserState *, const char *key, const char *value);
 
 void INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback);
 
