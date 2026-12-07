@@ -27,18 +27,19 @@ static void StrTrimEnd(char *str)
     end[1] = '\0';
 }
 
-void INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback)
+enum IniParseResult INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback)
 {
     struct IniParserState state = {
         .section_data = NULL,
         .file = filename,
-        .line = 0
+        .line = 0,
+        .has_errors = false
     };
 
     FILE *fp = fopen(filename, "r");
     if (!fp)
     {
-        return;
+        return INI_RESULT_NO_FILE;
     }
 
     char line[CAKE_MAX_LINE];
@@ -60,20 +61,23 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
             char *end = strchr(head, ']');
             if (end == NULL)
             {
-                fprintf(stderr, "%s:%zu: section missing closing square bracket\n", filename, state.line);
-                StrTrimEnd(head);
+                fprintf(stderr, "%s:%zu: expected ']' closing section\n", filename, state.line);
+                state.has_errors = true;
+                continue;
             }
             else
                 *end = '\0';
-            state.section_data = section_callback(&state, head + 1);
+            if (!section_callback(&state, head + 1))
+                state.has_errors = true;
             break;
         }
         default: {
             char *equ = strchr(head, '=');
             if (equ == NULL)
             {
-                fprintf(stderr, "%s:%zu: key is missing value\n", filename, state.line);
-                return;
+                fprintf(stderr, "%s:%zu: expected key/value pair with '='\n", filename, state.line);
+                state.has_errors = true;
+                continue;
             }
 
             *equ = '\0';    // split key and value over '='
@@ -83,11 +87,13 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
             StrTrimEnd(equ);
             StrTrimEnd(head);
 
-            prop_callback(&state, head, equ);
+            if (!prop_callback(&state, head, equ))
+                state.has_errors = true;
             break;
         }
         }
     }
     
     fclose(fp);
+    return state.has_errors ? INI_RESULT_ERROR : INI_RESULT_OK;
 }

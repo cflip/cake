@@ -83,57 +83,62 @@ int ParseArgs(char *argv[])
     return 0;
 }
 
-void *TargetIniSection(struct IniParserState *parser, const char *section)
+bool TargetIniSection(struct IniParserState *parser, const char *section)
 {
-    (void)parser;
-    return Target_Create(_strdup(section));
+    if (!parser->has_errors)
+        parser->section_data = Target_Create(_strdup(section));
+    return true;
 }
 
-void TargetIniProperty(struct IniParserState *parser, const char *key, const char *value)
+bool TargetIniProperty(const struct IniParserState *parser, const char *key, const char *value)
 {
     struct Target *last_target = (struct Target *)parser->section_data;
 
     if (strcmp(key, "src") == 0)
     {
-        Target_AddSource(last_target, _strdup(value));
+        if (!parser->has_errors) Target_AddSource(last_target, _strdup(value));
     }
     else if (strcmp(key, "lib") == 0)
     {
-        Target_AddLibraries(last_target, _strdup(value));
+        if (!parser->has_errors) Target_AddLibraries(last_target, _strdup(value));
     }
     else
     {
         fprintf(stderr, "%s:%zu: unknown property '%s'\n", parser->file, parser->line, key);
+        return false;
     }
+    
+    return true;
 }
 
-void *LibraryIniSection(struct IniParserState *parser, const char *section)
+bool LibraryIniSection(struct IniParserState *parser, const char *section)
 {
-    (void)parser;
-    return Library_Create(_strdup(section));
+    if (!parser->has_errors)
+        parser->section_data = Library_Create(_strdup(section));
+    return true;
 }
 
-void LibraryIniProperty(struct IniParserState *parser, const char *key, const char *value)
+bool LibraryIniProperty(const struct IniParserState *parser, const char *key, const char *value)
 {
     struct Library *lib = (struct Library *)parser->section_data;
 
-    if (lib == NULL)
+    if (!parser->has_errors && lib == NULL)
     {
         fprintf(stderr, "%s:%zu: property '%s' missing section\n", parser->file, parser->line, key);
-        return;
+        return false;
     }
 
     if (strcmp(key, "include") == 0)
     {
-        lib->include_path = _strdup(value);
+        if (!parser->has_errors) lib->include_path = _strdup(value);
     }
     else if (strcmp(key, "libpath") == 0)
     {
-        lib->library_path = _strdup(value);
+        if (!parser->has_errors) lib->library_path = _strdup(value);
     }
     else if (strcmp(key, "libfile") == 0)
     {
-        lib->library_file = _strdup(value);
+        if (!parser->has_errors) lib->library_file = _strdup(value);
     }
     else if (strcmp(key, "subsystem") == 0)
     {
@@ -141,16 +146,20 @@ void LibraryIniProperty(struct IniParserState *parser, const char *key, const ch
         {
             if (strcmp(SUBSYSTEM_NAMES[i], value) == 0)
             {
-                lib->subsystem = i + 1;
-                return;
+                if (!parser->has_errors) lib->subsystem = i + 1;
+                return true;
             }
         }
         fprintf(stderr, "%s:%zu: unknown subsystem type '%s'\n", parser->file, parser->line, value);
+        return false;
     }
     else
     {
         fprintf(stderr, "%s:%zu: unknown property '%s'\n", parser->file, parser->line, key);
+        return false;
     }
+
+    return true;
 }
 
 int main(int argc, char *argv[])
@@ -166,8 +175,16 @@ int main(int argc, char *argv[])
         fprintf(stderr, "%s: library config path truncated to '%s'\n", cake_exe_name, libraries_path);
     }
 
-    INI_ParseFile(libraries_path, LibraryIniSection, LibraryIniProperty);
-    INI_ParseFile("cake.ini", TargetIniSection, TargetIniProperty);
+    if (INI_ParseFile(libraries_path, LibraryIniSection, LibraryIniProperty) == INI_RESULT_ERROR)
+    {
+        fprintf(stderr, "%s: library configuration file has errors\n", cake_exe_name);
+        return EXIT_FAILURE;
+    }
+    if (INI_ParseFile("cake.ini", TargetIniSection, TargetIniProperty) == INI_RESULT_ERROR)
+    {
+        fprintf(stderr, "%s: build configuration file has errors\n", cake_exe_name);
+        return EXIT_FAILURE;
+    }
 
     if (ParseArgs(argv) != 0)
     {

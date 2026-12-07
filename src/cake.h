@@ -51,18 +51,26 @@ void Cmd_AppendFmt(struct CmdBuffer *cmd, const char *fmt, ...);
 // iniparser.c
 //
 
+enum IniParseResult
+{
+    INI_RESULT_OK,
+    INI_RESULT_ERROR,
+    INI_RESULT_NO_FILE,
+};
+
 struct IniParserState
 {
     void *section_data;
     const char *file;
     size_t line;
+    bool has_errors;
 };
 
 // NOTE: Strings passed here are temporary
-typedef void *(*IniSectionCallback)(struct IniParserState *, const char *section);
-typedef void (*IniPropertyCallback)(struct IniParserState *, const char *key, const char *value);
+typedef bool (*IniSectionCallback)(struct IniParserState *, const char *section);
+typedef bool (*IniPropertyCallback)(const struct IniParserState *, const char *key, const char *value);
 
-void INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback);
+enum IniParseResult INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback);
 
 //
 // build.c

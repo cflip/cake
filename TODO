@@ -1,13 +1,17 @@
 Bugs:
-- INI parser doesn't handle edge cases
-- Command line parser doesn't handle edge cases
+- (v0.1.x) Command line parser doesn't handle edge cases
+- File and target names are not validated
+- Program freaks out if you press Ctrl-C while it's adding environment vars
+
+Wishlist:
+- (v0.1) I don't want .bin and .build dirs if I'm just compiling a single-file program
 
 Incomplete features:
-- Global compiler options / build property inheritance
-- Not all compiler options have configurations
-- Dynamic libraries still need manual DLL copying
+- (v0.2.x) Global compiler options / build property inheritance
+- (v0.2.x) Not all compiler options have configurations
+- (v0.1.x) Dynamic libraries still need manual DLL copying
 - Only x64 targets on x64 hosts are handled at the moment
-- Build profiles:
+- (v0.2.x) Build profiles:
   - Separate output dirs
   - Allow configuration in build scripts
 - MSVC environment auto-setup:
@@ -16,9 +20,9 @@ Incomplete features:
   - Permanantly add environment to current terminal (if possible)
 
 Major features:
-- C++ support
-- Support for Linux & gcc/clang
-- Package manager integration:
+- (v0.1) C++ support
+- (v0.2) Support for Linux & gcc/clang
+- (v0.2) Package manager integration:
   - pkg-config
   - vcpkg
 - File generation:
@@ -26,9 +30,9 @@ Major features:
   - Solution/project files for Visual Studio and its many versions
   - .gitignore with artifact paths
 - File change detection (including headers)
+- More or less complete set of common compiler options
+- Custom compiler flags
 - Build styles:
   - Incremental builds
   - Unity builds
     - All source gets concatenated into a single file, not sure how this would work automatically
-- More or less complete set of common compiler options
-- Custom compiler flags
