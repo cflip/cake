@@ -48,7 +48,7 @@ void Cmd_Append(struct CmdBuffer *cmd, const char *option);
 void Cmd_AppendFmt(struct CmdBuffer *cmd, const char *fmt, ...);
 
 //
-// iniparser.c
+// parse_ini.c
 //
 
 enum IniParseResult
