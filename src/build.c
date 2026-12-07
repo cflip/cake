@@ -20,7 +20,7 @@ const char *SUBSYSTEM_NAMES[] = {
 static bool AddTargetLibraries(const struct Target *target, struct CmdBuffer *cflags, struct CmdBuffer *lflags)
 {
     char *strtok_ctx = NULL;
-    char *lib_name = strtok_s(target->libraries, " ,", &strtok_ctx);
+    const char *lib_name = strtok_s(target->libraries, " ,", &strtok_ctx);
 
     while (lib_name != NULL)
     {
@@ -168,7 +168,7 @@ bool DoBuild(bool build_all_targets)
     const char *compiler = "cl";
     printf("COMPILER: %s\n", compiler);
 
-    for (struct Target *target = cake_first_target; target != NULL; target = target->next)
+    for (const struct Target *target = cake_first_target; target != NULL; target = target->next)
     {
         if (!build_all_targets && !target->needs_build)
             continue;

@@ -173,7 +173,7 @@ int main(int argc, char *argv[])
     if (cake_task == CAKE_TASK_LIST_TARGETS)
     {
         printf("Available targets:\n\n");
-        for (struct Target *target = cake_first_target; target != NULL; target = target->next)
+        for (const struct Target *target = cake_first_target; target != NULL; target = target->next)
         {
             printf("%s\n", target->name);
         }
