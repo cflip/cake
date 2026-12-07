@@ -54,6 +54,9 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
 
 struct CompilerOptions
 {
+    bool enable_optimization;
+    bool enable_debug_info;
+    bool enable_asan;
     bool enable_warnings;
     char *binary_path;
     char *object_path;
@@ -81,7 +84,14 @@ struct LinkerOptions
     enum WindowsSubsystemType subsystem;
 };
 
-bool DoBuild(bool build_all_targets);
+enum BuildProfile
+{
+    BUILD_PROFILE_NONE, // Nothing extra is specified to the compiler
+    BUILD_PROFILE_DEBUG,
+    BUILD_PROFILE_RELEASE
+};
+
+bool DoBuild(enum BuildProfile profile, bool build_all_targets);
 
 //
 // library.c

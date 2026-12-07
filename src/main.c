@@ -16,15 +16,18 @@ enum CakeTask
 
 static enum CakeTask cake_task = CAKE_TASK_BUILD;
 static bool had_cmdline_targets = false;
+static enum BuildProfile build_profile = BUILD_PROFILE_NONE;
 
 void PrintUsage(void)
 {
     printf(
-        "Usage: %s [global options] <target> [target options]...\n\n"
-        "Global options:\n"
+        "Usage: %s [global options] <target> [target options]...\n"
+        "\nGlobal options:\n"
         "\t-A\tBuild all targets in `cake.ini`\n"
-        "\t-L\tList available targets without building\n\n"
-        "Target options:\n"
+        "\t-L\tList available targets without building\n"
+        "\t-d\tEnable debug build profile\n"
+        "\t-r\tEnable release build profile\n"
+        "\nTarget options:\n"
         "\t-s [src]\tSpecify name of source file(s)\n"
         "\t-l [lib]\tAdd a library, or multiple libraries separated by commas\n"
         , cake_exe_name);
@@ -48,6 +51,12 @@ int ParseArgs(char *argv[])
                 break;
             case 'L':
                 cake_task = CAKE_TASK_LIST_TARGETS;
+                break;
+            case 'd':
+                build_profile = BUILD_PROFILE_DEBUG;
+                break;
+            case 'r':
+                build_profile = BUILD_PROFILE_RELEASE;
                 break;
 
             case 'l':
@@ -186,7 +195,7 @@ int main(int argc, char *argv[])
         cake_first_target->needs_build = true;
     }
 
-    if (!DoBuild(cake_task == CAKE_TASK_BUILD_ALL))
+    if (!DoBuild(build_profile, cake_task == CAKE_TASK_BUILD_ALL))
     {
         return EXIT_FAILURE;
     }

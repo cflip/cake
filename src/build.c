@@ -81,6 +81,24 @@ static bool BuildTarget(
         Cmd_Append(&cflags, "/W3 /WL");
     }
 
+    if (cc_opts.enable_optimization)
+    {
+        Cmd_Append(&cflags, "/O2");
+    }
+
+    if (cc_opts.enable_debug_info)
+    {
+        Cmd_Append(&cflags, "/Zi");
+        // NOTE: Some of these compiler options need to add a linker flag as
+        // well, once gcc support is added I'll decide how I feel about that.
+        Cmd_Append(&lflags, "/DEBUG");
+    }
+
+    if (cc_opts.enable_asan)
+    {
+        Cmd_Append(&cflags, "/fsanitize=address");
+    }
+
     if (ld_opts.subsystem != SUBSYSTEM_UNSPECIFIED)
     {
         assert(ld_opts.subsystem > SUBSYSTEM_UNSPECIFIED && ld_opts.subsystem <= SUBSYSTEM_WINDOWS);
@@ -132,7 +150,7 @@ static bool BuildTarget(
     return true;
 }
 
-bool DoBuild(bool build_all_targets)
+bool DoBuild(enum BuildProfile profile, bool build_all_targets)
 {
     if (!HasMSVCEnvironment())
     {
@@ -150,6 +168,19 @@ bool DoBuild(bool build_all_targets)
     };
 
     struct LinkerOptions lflags = { 0 };
+
+    switch (profile)
+    {
+    case BUILD_PROFILE_DEBUG:
+        printf("using debug profile\n");
+        cflags.enable_asan = true;
+        cflags.enable_debug_info = true;
+        break;
+    case BUILD_PROFILE_RELEASE:
+        printf("using release profile\n");
+        cflags.enable_optimization = true;
+        break;
+    }
 
     // TODO: Global/default configs should be loaded here
 

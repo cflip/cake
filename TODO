@@ -3,7 +3,6 @@ v0.1.0:
 - Clean up the hardcoded stuff
   - vcvarsall.bat location & CPU architecture
   - Look for .cpp by default as well (among other common extensions)
-- Compiler options needed for a "Release" build (no profiles yet though)
 
 v0.2.0:
 - Support for Linux & gcc/clang
