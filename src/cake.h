@@ -6,6 +6,15 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
+#define CAKE_VERSION_MAJOR 0
+#define CAKE_VERSION_MINOR 1
+#define CAKE_VERSION_PATCH 0
+
+#define STRINGIFY(x) #x
+#define MAKE_VERSION_STRING(maj, min, pat) STRINGIFY(maj) "." STRINGIFY(min) "." STRINGIFY(pat)
+
+#define CAKE_VERSION_STRING MAKE_VERSION_STRING(CAKE_VERSION_MAJOR, CAKE_VERSION_MINOR, CAKE_VERSION_PATCH)
+
 #ifdef _WIN32
 #define CAKE_PLATFORM_WINDOWS
 #else

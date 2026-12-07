@@ -21,6 +21,7 @@ static enum BuildProfile build_profile = BUILD_PROFILE_NONE;
 void PrintUsage(void)
 {
     printf(
+        "cake v" CAKE_VERSION_STRING "\n\n"
         "Usage: %s [global options] <target> [target options]...\n"
         "\nGlobal options:\n"
         "\t-A\tBuild all targets in `cake.ini`\n"
