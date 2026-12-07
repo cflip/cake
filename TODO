@@ -1,26 +1,35 @@
-v0.1.0:
-- Configuration for object and executable output locations
-- Clean up the hardcoded stuff
-  - vcvarsall.bat location & CPU architecture
-  - Look for .cpp by default as well (among other common extensions)
+Bugs:
+- INI parser doesn't handle edge cases
+- Command line parser doesn't handle edge cases
+- Not all .ini file errors report file and line number
 
-v0.2.0:
+Incomplete features:
+- Global compiler options / build property inheritance
+- Not all compiler options have configurations
+- Dynamic libraries still need manual DLL copying
+- Only x64 targets on x64 hosts are handled at the moment
+- Build profiles:
+  - Separate output dirs
+  - Allow configuration in build scripts
+- MSVC environment auto-setup:
+  - Search for vcvarsall.bat instead of hardcoding its path
+  - Support other versions of Visual Studio
+  - Permanantly add environment to current terminal (if possible)
+
+Major features:
+- C++ support
 - Support for Linux & gcc/clang
-- Package manager integration
+- Package manager integration:
   - pkg-config
   - vcpkg
-
-Major features for v1.0.0:
-- File change detection (including headers)
-- Debug/Release build profiles
 - File generation:
   - cake.ini from command line flags
   - Solution/project files for Visual Studio and its many versions
   - .gitignore with artifact paths
-- Incremental builds
-- Unity builds
-- Compiler & platform auto-detection
+- File change detection (including headers)
+- Build styles:
+  - Incremental builds
+  - Unity builds
+    - All source gets concatenated into a single file, not sure how this would work automatically
 - More or less complete set of common compiler options
 - Custom compiler flags
-- Bad input handling
-- Better memory allocation handling
