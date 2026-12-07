@@ -4,6 +4,29 @@
 #include <stdio.h>
 #include <string.h>
 
+// TODO: How should truncation be handled?
+#define CAKE_MAX_LINE 256
+
+static char *StrTrimStart(char *str)
+{
+    while (isspace(*str)) str++;
+    return str;
+}
+
+static void StrTrimEnd(char *str)
+{
+    // TODO: There's a more efficient way to write this function
+    size_t len = strnlen_s(str, CAKE_MAX_LINE);
+    char *end;
+    for (end = str + len - 1; isspace(*end); end--)
+    {
+        if (end <= str)
+            return;
+    }
+    // `end` is not on a space character when the loop exits
+    end[1] = '\0';
+}
+
 void INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback)
 {
     struct IniParserState state = {
@@ -18,7 +41,7 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
         return;
     }
 
-    char line[256];
+    char line[CAKE_MAX_LINE];
 
     while (fgets(line, sizeof(line), fp) != NULL)
     {
@@ -26,7 +49,7 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
 
         state.line++;
 
-        while (isspace(*head)) head++;
+        head = StrTrimStart(head);
 
         switch (*head)
         {
@@ -38,13 +61,7 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
             if (end == NULL)
             {
                 fprintf(stderr, "%s:%zu: section missing closing square bracket\n", filename, state.line);
-                // Strip newline char, once again bounds checking is not needed
-                // as this code is only reached if a '[' exists at the beginning.
-
-                // BUG: Like below, this may remove a useful char if the last line doesn't have a newline.
-                // In this case however, it only becomes an issue if there is a section header on the last
-                // line, and it doesn't have a closing square bracket, which are both bad form for ini files.
-                head[strlen(head)-1] = '\0';
+                StrTrimEnd(head);
             }
             else
                 *end = '\0';
@@ -59,14 +76,13 @@ void INI_ParseFile(const char *filename, IniSectionCallback section_callback, In
                 return;
             }
 
-            *equ = '\0';                    // split key and value over '='
-            equ++;                          // move equ head into value substring
-            while (isspace(*equ)) equ++;    // skip whitespace at start of value substring
-            // Don't worry about out-of-bounds here, it's guaranteed that it will be a null byte before `equ`
-            // BUG: If the last line in a file does not have a newline, this strips the last char of the value
-            equ[strlen(equ)-1] = '\0';      // strip newline char from value
+            *equ = '\0';    // split key and value over '='
+            equ++;          // move equ head into value substring
 
-            // BUG: key substring may still have whitespace chars at the end
+            equ = StrTrimStart(equ);
+            StrTrimEnd(equ);
+            StrTrimEnd(head);
+
             prop_callback(&state, head, equ);
             break;
         }
