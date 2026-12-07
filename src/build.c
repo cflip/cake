@@ -1,0 +1,180 @@
+#include "cake.h"
+
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+const char *SUBSYSTEM_NAMES[] = {
+    "BOOT_APPLICATION",
+    "CONSOLE",
+    "EFI_APPLICATION",
+    "EFI_BOOT_SERVICE_DRIVER",
+    "EFI_ROM",
+    "EFI_RUNTIME_DRIVER",
+    "NATIVE",
+    "POSIX",
+    "WINDOWS",
+};
+
+static bool AddTargetLibraries(const struct Target *target, struct CmdBuffer *cflags, struct CmdBuffer *lflags)
+{
+    char *strtok_ctx = NULL;
+    char *lib_name = strtok_s(target->libraries, " ,", &strtok_ctx);
+
+    while (lib_name != NULL)
+    {
+        struct Library *lib = Library_Find(lib_name);
+        if (lib == NULL)
+        {
+            fprintf(stderr, "%s: target '%s' has unknown library '%s'\n", cake_exe_name, target->name, lib_name);
+            return false;
+        }
+
+        if (lib->include_path)
+            Cmd_AppendFmt(cflags, "/I%s", lib->include_path);
+        if (lib->library_path)
+            Cmd_AppendFmt(lflags, "/LIBPATH:%s", lib->library_path);
+        if (lib->library_file)
+            Cmd_Append(lflags, lib->library_file);
+        if (lib->subsystem != SUBSYSTEM_UNSPECIFIED)
+        {
+            assert(lib->subsystem > SUBSYSTEM_UNSPECIFIED && lib->subsystem <= SUBSYSTEM_WINDOWS);
+            Cmd_AppendFmt(lflags, "/SUBSYSTEM:%s", SUBSYSTEM_NAMES[lib->subsystem - 1]);
+        }
+
+        lib_name = strtok_s(NULL, " ,", &strtok_ctx);
+    }
+
+    return true;
+}
+
+static bool BuildTarget(
+    const struct Target *target, const char *compiler,
+    struct CompilerOptions cc_opts, struct LinkerOptions ld_opts)
+{
+    // Part 1: Converting high level options to cflags and lflags
+
+    // Regarding the separate `cflags` and `lflags` command buffers:
+    // I have in mind that `cflags` will be generated once and passed to every
+    // compiler invocation during an incremental build, and `lflags` is only
+    // passed to the linker to create the final executable.
+
+    printf("\nbuilding %s\n", target->name);
+
+    struct CmdBuffer cflags = Cmd_Init();
+    struct CmdBuffer lflags = Cmd_Init();
+
+    Cmd_Append(&cflags, "/nologo");
+
+    if (cc_opts.binary_path)
+    {
+        Cmd_AppendFmt(&cflags, "/Fe%s%s", cc_opts.binary_path, target->name);
+    }
+    if (cc_opts.object_path)
+    {
+        Cmd_AppendFmt(&cflags, "/Fo%s", cc_opts.object_path);
+    }
+
+    if (cc_opts.enable_warnings)
+    {
+        Cmd_Append(&cflags, "/W3 /WL");
+    }
+
+    if (ld_opts.subsystem != SUBSYSTEM_UNSPECIFIED)
+    {
+        assert(ld_opts.subsystem > SUBSYSTEM_UNSPECIFIED && ld_opts.subsystem <= SUBSYSTEM_WINDOWS);
+        Cmd_AppendFmt(&lflags, "/SUBSYSTEM:%s", SUBSYSTEM_NAMES[ld_opts.subsystem - 1]);
+    }
+
+    if (target->libraries != NULL && !AddTargetLibraries(target, &cflags, &lflags))
+    {
+        return true;
+    }
+
+    printf("CFLAGS:   %s\n", cflags.text);
+    printf("LFLAGS:   %s\n", lflags.text);
+
+    // Part 2: Putting the full command together from cflags and lflags
+    // Will involve multiple compiler invocations once incremental builds are added
+
+    struct CmdBuffer cmd = Cmd_Init();
+
+    Cmd_Append(&cmd, compiler);
+    Cmd_Append(&cmd, cflags.text);
+
+    if (target->source != NULL)
+    {
+        Cmd_Append(&cmd, target->source);
+    }
+    else
+    {
+        Cmd_AppendFmt(&cmd, "%s.c", target->name);
+    }
+
+    if (lflags.length > 0)
+    {
+        Cmd_Append(&cmd, "/link");
+        Cmd_Append(&cmd, lflags.text);
+    }
+
+    int retval = system(cmd.text);
+    if (retval != 0)
+    {
+        fprintf(stderr, "%s: %s returned %d, quitting\n", cake_exe_name, compiler, retval);
+        return false;
+    }
+
+    Cmd_Free(&cmd);
+    Cmd_Free(&cflags);
+    Cmd_Free(&lflags);
+
+    return true;
+}
+
+bool DoBuild(bool build_all_targets)
+{
+    if (!HasMSVCEnvironment())
+    {
+        printf("adding MSVC tools to environment...\n");
+        if (!SetMSVCEnvironmentVars())
+        {
+            return false;
+        }
+    }
+
+    struct CompilerOptions cflags = {
+        .enable_warnings = true,
+        .binary_path = ".bin\\",
+        .object_path = ".build\\",
+    };
+
+    struct LinkerOptions lflags = { 0 };
+
+    // TODO: Global/default configs should be loaded here
+
+    if (cflags.binary_path != NULL && !OS_CreateDirectory(cflags.binary_path))
+    {
+        fprintf(stderr, "%s: unable to create binary dir '%s'\n", cake_exe_name, cflags.binary_path);
+        return false;
+    }
+
+    if (cflags.object_path != NULL && !OS_CreateDirectory(cflags.object_path))
+    {
+        fprintf(stderr, "%s: unable to create build dir '%s'\n", cake_exe_name, cflags.object_path);
+        return false;
+    }
+
+    const char *compiler = "cl";
+    printf("COMPILER: %s\n", compiler);
+
+    for (struct Target *target = cake_first_target; target != NULL; target = target->next)
+    {
+        if (!build_all_targets && !target->needs_build)
+            continue;
+        if (!BuildTarget(target, compiler, cflags, lflags))
+            return false;
+    }
+
+    return true;
+}

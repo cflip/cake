@@ -49,7 +49,7 @@ typedef void (*IniPropertyCallback)(void *section_data, const char *key, const c
 void INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback);
 
 //
-// cc_msvc.c
+// build.c
 //
 
 struct CompilerOptions
@@ -57,7 +57,6 @@ struct CompilerOptions
     bool enable_warnings;
     char *binary_path;
     char *object_path;
-    char *include_path;
 };
 
 // Values that can be accepted by the /SUBSYTEM flag for link.exe; the Type of executable file that the linker should generate.
@@ -80,12 +79,28 @@ extern const char *SUBSYSTEM_NAMES[];
 struct LinkerOptions
 {
     enum WindowsSubsystemType subsystem;
-    char *library_path;
-    char *library_file;
 };
 
-void FormatCompilerFlags(const struct CompilerOptions *options, struct CmdBuffer *cmd);
-void FormatLinkerFlags(const struct LinkerOptions *options, struct CmdBuffer *cmd);
+bool DoBuild(bool build_all_targets);
+
+//
+// library.c
+//
+
+struct Library
+{
+    struct Library *next;
+    char const *name;
+    char *include_path;
+    char *library_path;
+    char *library_file;
+    enum WindowsSubsystemType subsystem;
+};
+
+extern struct Library *cake_first_library;
+
+struct Library *Library_Create(const char *name);
+struct Library *Library_Find(const char *name);
 
 //
 // osutil.c
