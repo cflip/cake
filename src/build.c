@@ -36,7 +36,7 @@ static void ApplyBuildProfile(enum BuildProfile profile, struct CompilerOptions 
 static bool AddTargetLibraries(const struct Target *target, struct CmdBuffer *cflags, struct CmdBuffer *lflags)
 {
     char *strtok_ctx = NULL;
-    const char *lib_name = strtok_s(target->libraries, " ,", &strtok_ctx);
+    const char *lib_name = strtok_r(target->libraries, " ,", &strtok_ctx);
 
     while (lib_name != NULL)
     {
@@ -59,7 +59,7 @@ static bool AddTargetLibraries(const struct Target *target, struct CmdBuffer *cf
             Cmd_AppendFmt(lflags, "/SUBSYSTEM:%s", SUBSYSTEM_NAMES[lib->subsystem - 1]);
         }
 
-        lib_name = strtok_s(NULL, " ,", &strtok_ctx);
+        lib_name = strtok_r(NULL, " ,", &strtok_ctx);
     }
 
     return true;
@@ -170,6 +170,8 @@ static bool BuildTarget(
 
 bool DoBuild(enum BuildProfile default_profile, bool build_all_targets)
 {
+#if defined(CAKE_PLATFORM_WINDOWS)
+    // TODO: This only needs to happen if we are using cl.exe specifically
     if (!HasMSVCEnvironment())
     {
         printf("adding MSVC tools to environment...\n");
@@ -178,11 +180,12 @@ bool DoBuild(enum BuildProfile default_profile, bool build_all_targets)
             return false;
         }
     }
+#endif
 
     struct CompilerOptions cflags = {
         .enable_warnings = true,
-        .binary_path = ".bin\\",
-        .object_path = ".build\\",
+        .binary_path = ".bin" CAKE_PATHSEP_STR ,
+        .object_path = ".build" CAKE_PATHSEP_STR ,
     };
 
     struct LinkerOptions lflags = { 0 };

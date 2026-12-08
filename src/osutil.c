@@ -40,4 +40,46 @@ void OS_GetConfigPath(char *path)
     }
 }
 
+#elif defined(CAKE_PLATFORM_LINUX)
+
+#include <errno.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/utsname.h>
+
+#include <stdio.h>
+
+bool OS_CreateDirectory(const char *path)
+{
+    if (mkdir(path, 0777) == -1)
+    {
+        if (errno == EEXIST)
+        {
+            // BUG: Could have a regular file blocking dir creation here
+            return true;
+        }
+        perror("path");
+        return false;
+    }
+    return true;
+}
+
+enum CPUArch OS_GetCPUArch(void)
+{
+    struct utsname info;
+    uname(&info);
+    if (strcmp(info.machine, "x86_64") == 0)
+        return CPU_ARCH_X64;
+    if (strcmp(info.machine, "i686") == 0)
+        return CPU_ARCH_X86;
+    return CPU_ARCH_UNKNOWN;
+}
+
+void OS_GetConfigPath(char *path)
+{
+    // TODO: Read the user's config instead of hardcoding
+    strcpy(path, "~/.config/cake/");
+}
+
 #endif
