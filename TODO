@@ -1,10 +1,12 @@
 Bugs:
 - (v0.1.x) Command line parser doesn't handle edge cases
+  - Multiple flags that don't take args should be allowed to be put together
 - File and target names are not validated
 - Program freaks out if you press Ctrl-C while it's adding environment vars
 
 Wishlist:
-- (v0.1) I don't want .bin and .build dirs if I'm just compiling a single-file program
+- (v0.1.x) I don't want .bin and .build dirs if I'm just compiling a single-file program
+- (v0.1.x) Do something about vc140.pdb
 
 Incomplete features:
 - (v0.2.x) Global compiler options / build property inheritance

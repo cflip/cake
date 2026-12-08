@@ -1,0 +1,9 @@
+v0.1.1          Dec 7th, 2026
+    + You can now specify the build profile per-target
+    * Command line argument parser reports more errors
+    * Spaces are now properly handled in .ini files
+    * The program now quits after reporting all errors in an .ini file
+    * File and line numbers are now always reported for .ini errors
+
+v0.1.0          Dec 6th, 2026
+    Initial version

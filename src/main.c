@@ -68,6 +68,8 @@ bool ParseArgs(char *argv[])
     
         if (arg[0] == '-')
         {
+            // TODO: Allow multiple single-char options together with a single '-'
+
             switch (arg[1])
             {
             case 'A':
