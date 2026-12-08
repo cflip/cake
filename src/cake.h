@@ -115,7 +115,7 @@ enum BuildProfile
     BUILD_PROFILE_RELEASE
 };
 
-bool DoBuild(enum BuildProfile profile, bool build_all_targets);
+bool DoBuild(enum BuildProfile default_profile, bool build_all_targets);
 
 //
 // library.c
@@ -173,14 +173,12 @@ struct Target
     char *source;
     // May contain multiple libraries comma separated
     char *libraries;
+    enum BuildProfile build_profile;
     bool needs_build;
 };
 
 struct Target *Target_Create(char *name);
 struct Target *Target_Find(const char *name);
 struct Target *Target_FindOrCreate(char *name);
-
-void Target_AddSource(struct Target *target, char *source);
-void Target_AddLibraries(struct Target *target, char *libraries);
 
 extern struct Target *cake_first_target;

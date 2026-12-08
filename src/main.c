@@ -16,16 +16,17 @@ enum CakeTask
 
 static enum CakeTask cake_task = CAKE_TASK_BUILD;
 static bool had_cmdline_targets = false;
-static enum BuildProfile build_profile = BUILD_PROFILE_NONE;
+static enum BuildProfile default_build_profile = BUILD_PROFILE_NONE;
 
 void PrintUsage(void)
 {
     printf(
         "cake v" CAKE_VERSION_STRING "\n\n"
-        "Usage: %s [global options] <target> [target options]...\n"
-        "\nGlobal options:\n"
-        "\t-A\tBuild all targets in `cake.ini`\n"
-        "\t-L\tList available targets without building\n"
+        "Usage: %s [options] <target> [target options]...\n"
+        "\nTasks:\n"
+        "\t-A\tBuild all available targets\n"
+        "\t-L\tList all available targets without building\n"
+        "\nBuild options:\n"
         "\t-d\tEnable debug build profile\n"
         "\t-r\tEnable release build profile\n"
         "\nTarget options:\n"
@@ -34,7 +35,30 @@ void PrintUsage(void)
         , cake_exe_name);
 }
 
-int ParseArgs(char *argv[])
+static bool SetBuildProfile(struct Target *target, enum BuildProfile profile)
+{
+    if (target != NULL)
+    {
+        if (target->build_profile != BUILD_PROFILE_NONE)
+        {
+            fprintf(stderr, "%s: only one build profile may be specified for '%s'\n", cake_exe_name, target->name);
+            return false;
+        }
+        target->build_profile = profile;
+    }
+    else
+    {
+        if (default_build_profile != BUILD_PROFILE_NONE)
+        {
+            fprintf(stderr, "%s: only one global build profile may be specified\n", cake_exe_name);
+            return false;
+        }
+        default_build_profile = profile;
+    }
+    return true;
+}
+
+bool ParseArgs(char *argv[])
 {
     struct Target *last_target = NULL;
 
@@ -46,29 +70,50 @@ int ParseArgs(char *argv[])
         {
             switch (arg[1])
             {
-            // TODO: What do to if multiple tasks are given? Do them all or error?
             case 'A':
+                if (cake_task != CAKE_TASK_BUILD)
+                {
+                    fprintf(stderr, "%s: -A: only one task may be specified\n", cake_exe_name);
+                    return false;
+                }
                 cake_task = CAKE_TASK_BUILD_ALL;
                 break;
             case 'L':
+                if (cake_task != CAKE_TASK_BUILD)
+                {
+                    fprintf(stderr, "%s: -L: only one task may be specified\n", cake_exe_name);
+                    return false;
+                }
                 cake_task = CAKE_TASK_LIST_TARGETS;
                 break;
             case 'd':
-                build_profile = BUILD_PROFILE_DEBUG;
+                if (!SetBuildProfile(last_target, BUILD_PROFILE_DEBUG))
+                    return false;
                 break;
             case 'r':
-                build_profile = BUILD_PROFILE_RELEASE;
+                if (!SetBuildProfile(last_target, BUILD_PROFILE_RELEASE))
+                    return false;
                 break;
 
             case 'l':
-                Target_AddLibraries(last_target, *(++argp));
+                if (last_target == NULL)
+                {
+                    fprintf(stderr, "%s: -l specified without a target\n", cake_exe_name);
+                    return false;
+                }
+                last_target->libraries = *(++argp);
                 break;
             case 's':
-                Target_AddSource(last_target, *(++argp));
+                if (last_target == NULL)
+                {
+                    fprintf(stderr, "%s: -s specified without a target\n", cake_exe_name);
+                    return false;
+                }
+                last_target->source = *(++argp);
                 break;
             default:
                 fprintf(stderr, "%s: unknown option '%c'\n", cake_exe_name, arg[1]);
-                return 1;
+                return false;
             }
         }
         else
@@ -80,7 +125,7 @@ int ParseArgs(char *argv[])
         }
     }
 
-    return 0;
+    return true;
 }
 
 bool TargetIniSection(struct IniParserState *parser, const char *section)
@@ -94,13 +139,20 @@ bool TargetIniProperty(const struct IniParserState *parser, const char *key, con
 {
     struct Target *last_target = (struct Target *)parser->section_data;
 
+    // TODO: Some properties should be globally supported
+    if (!parser->has_errors && last_target == NULL)
+    {
+        fprintf(stderr, "%s:%zu: property '%s' missing target\n", parser->file, parser->line, key);
+        return false;
+    }
+
     if (strcmp(key, "src") == 0)
     {
-        if (!parser->has_errors) Target_AddSource(last_target, _strdup(value));
+        if (!parser->has_errors) last_target->source = _strdup(value);
     }
     else if (strcmp(key, "lib") == 0)
     {
-        if (!parser->has_errors) Target_AddLibraries(last_target, _strdup(value));
+        if (!parser->has_errors) last_target->libraries = _strdup(value);
     }
     else
     {
@@ -186,7 +238,7 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
-    if (ParseArgs(argv) != 0)
+    if (!ParseArgs(argv))
     {
         PrintUsage();
         return EXIT_FAILURE;
@@ -214,7 +266,7 @@ int main(int argc, char *argv[])
         cake_first_target->needs_build = true;
     }
 
-    if (!DoBuild(build_profile, cake_task == CAKE_TASK_BUILD_ALL))
+    if (!DoBuild(default_build_profile, cake_task == CAKE_TASK_BUILD_ALL))
     {
         return EXIT_FAILURE;
     }

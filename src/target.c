@@ -15,6 +15,7 @@ struct Target *Target_Create(char *name)
     target->name = name;
     target->source = NULL;
     target->libraries = NULL;
+    target->build_profile = BUILD_PROFILE_NONE;
     target->needs_build = false;
     
     if (cake_first_target == NULL)
@@ -49,20 +50,4 @@ struct Target *Target_FindOrCreate(char *name)
         t = Target_Create(name);
     }
     return t;
-}
-
-void Target_AddSource(struct Target *target, char *source)
-{
-    // TODO: If `target == NULL`, then these should be global options
-    if (target == NULL)
-        return;
-    target->source = source;
-}
-
-void Target_AddLibraries(struct Target *target, char *libraries)
-{
-    // TODO: If `target == NULL`, then these should be global options
-    if (target == NULL)
-        return;
-    target->libraries = libraries;
 }

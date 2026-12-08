@@ -17,6 +17,22 @@ const char *SUBSYSTEM_NAMES[] = {
     "WINDOWS",
 };
 
+static void ApplyBuildProfile(enum BuildProfile profile, struct CompilerOptions *cc_opts, struct LinkerOptions *ld_opts)
+{
+    switch (profile)
+    {
+    case BUILD_PROFILE_DEBUG:
+        printf("using debug profile\n");
+        cc_opts->enable_asan = true;
+        cc_opts->enable_debug_info = true;
+        break;
+    case BUILD_PROFILE_RELEASE:
+        printf("using release profile\n");
+        cc_opts->enable_optimization = true;
+        break;
+    }
+}
+
 static bool AddTargetLibraries(const struct Target *target, struct CmdBuffer *cflags, struct CmdBuffer *lflags)
 {
     char *strtok_ctx = NULL;
@@ -64,6 +80,8 @@ static bool BuildTarget(
 
     struct CmdBuffer cflags = Cmd_Init();
     struct CmdBuffer lflags = Cmd_Init();
+
+    ApplyBuildProfile(target->build_profile, &cc_opts, &ld_opts);
 
     Cmd_Append(&cflags, "/nologo");
 
@@ -150,7 +168,7 @@ static bool BuildTarget(
     return true;
 }
 
-bool DoBuild(enum BuildProfile profile, bool build_all_targets)
+bool DoBuild(enum BuildProfile default_profile, bool build_all_targets)
 {
     if (!HasMSVCEnvironment())
     {
@@ -169,21 +187,6 @@ bool DoBuild(enum BuildProfile profile, bool build_all_targets)
 
     struct LinkerOptions lflags = { 0 };
 
-    switch (profile)
-    {
-    case BUILD_PROFILE_DEBUG:
-        printf("using debug profile\n");
-        cflags.enable_asan = true;
-        cflags.enable_debug_info = true;
-        break;
-    case BUILD_PROFILE_RELEASE:
-        printf("using release profile\n");
-        cflags.enable_optimization = true;
-        break;
-    }
-
-    // TODO: Global/default configs should be loaded here
-
     if (cflags.binary_path != NULL && !OS_CreateDirectory(cflags.binary_path))
     {
         fprintf(stderr, "%s: unable to create binary dir '%s'\n", cake_exe_name, cflags.binary_path);
@@ -199,10 +202,12 @@ bool DoBuild(enum BuildProfile profile, bool build_all_targets)
     const char *compiler = "cl";
     printf("COMPILER: %s\n", compiler);
 
-    for (const struct Target *target = cake_first_target; target != NULL; target = target->next)
+    for (struct Target *target = cake_first_target; target != NULL; target = target->next)
     {
         if (!build_all_targets && !target->needs_build)
             continue;
+        if (default_profile != BUILD_PROFILE_NONE && target->build_profile == BUILD_PROFILE_NONE)
+            target->build_profile = default_profile;
         if (!BuildTarget(target, compiler, cflags, lflags))
             return false;
     }
