@@ -9,7 +9,7 @@
 
 static void Cmd_Add(struct CmdBuffer *cmd, const char *string)
 {
-    size_t count = strnlen_s(string, cmd->capacity);   
+    size_t count = strnlen(string, cmd->capacity);
     if ((cmd->length + count) >= cmd->capacity)
     {
         size_t old_capacity = cmd->capacity;

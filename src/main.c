@@ -133,7 +133,7 @@ bool ParseArgs(char *argv[])
 bool TargetIniSection(struct IniParserState *parser, const char *section)
 {
     if (!parser->has_errors)
-        parser->section_data = Target_Create(_strdup(section));
+        parser->section_data = Target_Create(strdup(section));
     return true;
 }
 
@@ -150,11 +150,11 @@ bool TargetIniProperty(const struct IniParserState *parser, const char *key, con
 
     if (strcmp(key, "src") == 0)
     {
-        if (!parser->has_errors) last_target->source = _strdup(value);
+        if (!parser->has_errors) last_target->source = strdup(value);
     }
     else if (strcmp(key, "lib") == 0)
     {
-        if (!parser->has_errors) last_target->libraries = _strdup(value);
+        if (!parser->has_errors) last_target->libraries = strdup(value);
     }
     else
     {
@@ -168,7 +168,7 @@ bool TargetIniProperty(const struct IniParserState *parser, const char *key, con
 bool LibraryIniSection(struct IniParserState *parser, const char *section)
 {
     if (!parser->has_errors)
-        parser->section_data = Library_Create(_strdup(section));
+        parser->section_data = Library_Create(strdup(section));
     return true;
 }
 
@@ -184,15 +184,15 @@ bool LibraryIniProperty(const struct IniParserState *parser, const char *key, co
 
     if (strcmp(key, "include") == 0)
     {
-        if (!parser->has_errors) lib->include_path = _strdup(value);
+        if (!parser->has_errors) lib->include_path = strdup(value);
     }
     else if (strcmp(key, "libpath") == 0)
     {
-        if (!parser->has_errors) lib->library_path = _strdup(value);
+        if (!parser->has_errors) lib->library_path = strdup(value);
     }
     else if (strcmp(key, "libfile") == 0)
     {
-        if (!parser->has_errors) lib->library_file = _strdup(value);
+        if (!parser->has_errors) lib->library_file = strdup(value);
     }
     else if (strcmp(key, "subsystem") == 0)
     {
@@ -222,9 +222,16 @@ int main(int argc, char *argv[])
     cake_exe_name = argv[0];
 
     OS_GetConfigPath(cake_config_path);
+    // TODO: Eventually I'll need better path utils, and this crap can get replaced
     if (
+#if defined(CAKE_PLATFORM_WINDOWS)
         strncpy_s(libraries_path, sizeof(libraries_path), cake_config_path, sizeof(libraries_path)) == STRUNCATE ||
-        strncat_s(libraries_path, sizeof(libraries_path), "/libraries.ini", sizeof(libraries_path)) == STRUNCATE)
+        strncat_s(libraries_path, sizeof(libraries_path), "/libraries.ini", sizeof(libraries_path)) == STRUNCATE
+#else
+        strlcpy(libraries_path, cake_config_path, sizeof(libraries_path)) >= sizeof(libraries_path) ||
+        strlcat(libraries_path, CAKE_PATHSEP_STR "libraries.ini", sizeof(libraries_path)) >= sizeof(libraries_path)
+#endif
+        )
     {
         fprintf(stderr, "%s: library config path truncated to '%s'\n", cake_exe_name, libraries_path);
     }

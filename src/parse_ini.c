@@ -16,7 +16,7 @@ static char *StrTrimStart(char *str)
 static void StrTrimEnd(char *str)
 {
     // TODO: There's a more efficient way to write this function
-    size_t len = strnlen_s(str, CAKE_MAX_LINE);
+    size_t len = strnlen(str, CAKE_MAX_LINE);
     char *end;
     for (end = str + len - 1; isspace(*end); end--)
     {

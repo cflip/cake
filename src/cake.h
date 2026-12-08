@@ -17,8 +17,16 @@
 
 #ifdef _WIN32
 #define CAKE_PLATFORM_WINDOWS
+#define CAKE_PATHSEP_STR "\\"
 #else
-#define CAKE_PLATFORM_UNKNOWN
+#define CAKE_PLATFORM_LINUX
+#define CAKE_PATHSEP_STR "/"
+#endif
+
+#if defined(CAKE_PLATFORM_WINDOWS)
+#define strtok_r strtok_s
+#define strdup _strdup
+#define strnlen strnlen_s
 #endif
 
 #define CAKE_MAX_PATH 260
