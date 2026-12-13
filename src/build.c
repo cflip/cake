@@ -8,6 +8,10 @@ extern void MsvcFormatSingleInvoke(sCmdBuffer *cmd, const sTarget *target, const
 extern void MsvcAddOptions(const sTarget *target, sCmdBuffer *cflags, sCmdBuffer *lflags, const sCompilerOptions *cc_opts, const sLinkerOptions *ld_opts);
 extern void MsvcAddLibrary(sCmdBuffer *cflags, sCmdBuffer *lflags, const sLibrary *lib);
 
+extern void GccFormatSingleInvoke(sCmdBuffer *cmd, const sTarget *target, const sCmdBuffer *cflags, const sCmdBuffer *lflags);
+extern void GccAddOptions(const sTarget *target, sCmdBuffer *cflags, sCmdBuffer *lflags, const sCompilerOptions *cc_opts, const sLinkerOptions *ld_opts);
+extern void GccAddLibrary(sCmdBuffer *cflags, sCmdBuffer *lflags, const sLibrary *lib);
+
 typedef void (*fnFormatSingleInvoke)(sCmdBuffer *cmd, const sTarget *target, const sCmdBuffer *cflags, const sCmdBuffer *lflags);
 typedef void (*fnAddOptions)(const sTarget *target, sCmdBuffer *cflags, sCmdBuffer *lflags, const sCompilerOptions *cc_opts, const sLinkerOptions *ld_opts);
 typedef void (*fnAddLibrary)(sCmdBuffer *cflags, sCmdBuffer *lflags, const sLibrary *lib);
@@ -20,13 +24,9 @@ typedef struct
 	fnAddLibrary add_library;
 } sCompiler;
 
-enum
-{
-	COMPILER_MSVC
-};
-
 static const sCompiler compilers[] = {
-	{ "msvc", MsvcFormatSingleInvoke, MsvcAddOptions, MsvcAddLibrary }
+	{ "msvc", MsvcFormatSingleInvoke, MsvcAddOptions, MsvcAddLibrary },
+	{ "gcc",  GccFormatSingleInvoke, GccAddOptions, GccAddLibrary }
 };
 
 const char *SUBSYSTEM_NAMES[] = {
@@ -126,11 +126,10 @@ static bool BuildTarget(const sTarget *target, const sCompiler *cc, sCompilerOpt
     return true;
 }
 
-bool DoBuild(eBuildProfile default_profile, bool build_all_targets)
+bool DoBuild(eCompilerId compiler_id, eBuildProfile default_profile, bool build_all_targets)
 {
 #if defined(CAKE_PLATFORM_WINDOWS)
-    // TODO: This only needs to happen if we are using cl.exe specifically
-    if (!HasMSVCEnvironment())
+    if (compiler_id == COMPILER_MSVC && !HasMSVCEnvironment())
     {
         printf("adding MSVC tools to environment...\n");
         if (!SetMSVCEnvironmentVars())
@@ -160,7 +159,7 @@ bool DoBuild(eBuildProfile default_profile, bool build_all_targets)
         return false;
     }
 
-    const sCompiler *compiler = &compilers[COMPILER_MSVC];
+    const sCompiler *compiler = &compilers[compiler_id];
     printf("COMPILER: %s\n", compiler->name);
 
     for (sTarget *target = cake_first_target; target != NULL; target = target->next)

@@ -17,6 +17,11 @@ enum CakeTask
 static enum CakeTask cake_task = CAKE_TASK_BUILD;
 static bool had_cmdline_targets = false;
 static eBuildProfile default_build_profile = BUILD_PROFILE_NONE;
+#if defined(CAKE_PLATFORM_WINDOWS)
+static eCompilerId default_compiler = COMPILER_MSVC;
+#else
+static eCompilerId default_compiler = COMPILER_GCC;
+#endif
 
 void PrintUsage(void)
 {
@@ -275,7 +280,7 @@ int main(int argc, char *argv[])
         cake_first_target->needs_build = true;
     }
 
-    if (!DoBuild(default_build_profile, cake_task == CAKE_TASK_BUILD_ALL))
+    if (!DoBuild(default_compiler, default_build_profile, cake_task == CAKE_TASK_BUILD_ALL))
     {
         return EXIT_FAILURE;
     }
