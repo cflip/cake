@@ -16,7 +16,7 @@ enum CakeTask
 
 static enum CakeTask cake_task = CAKE_TASK_BUILD;
 static bool had_cmdline_targets = false;
-static enum BuildProfile default_build_profile = BUILD_PROFILE_NONE;
+static eBuildProfile default_build_profile = BUILD_PROFILE_NONE;
 
 void PrintUsage(void)
 {
@@ -35,7 +35,7 @@ void PrintUsage(void)
         , cake_exe_name);
 }
 
-static bool SetBuildProfile(struct Target *target, enum BuildProfile profile)
+static bool SetBuildProfile(sTarget *target, eBuildProfile profile)
 {
     if (target != NULL)
     {
@@ -60,7 +60,7 @@ static bool SetBuildProfile(struct Target *target, enum BuildProfile profile)
 
 bool ParseArgs(char *argv[])
 {
-    struct Target *last_target = NULL;
+    sTarget *last_target = NULL;
 
     for (char **argp = &argv[1]; *argp != NULL; argp++)
     {
@@ -130,16 +130,16 @@ bool ParseArgs(char *argv[])
     return true;
 }
 
-bool TargetIniSection(struct IniParserState *parser, const char *section)
+bool TargetIniSection(sIniParserState *parser, const char *section)
 {
     if (!parser->has_errors)
         parser->section_data = Target_Create(strdup(section));
     return true;
 }
 
-bool TargetIniProperty(const struct IniParserState *parser, const char *key, const char *value)
+bool TargetIniProperty(const sIniParserState *parser, const char *key, const char *value)
 {
-    struct Target *last_target = (struct Target *)parser->section_data;
+    sTarget *last_target = (sTarget *)parser->section_data;
 
     // TODO: Some properties should be globally supported
     if (!parser->has_errors && last_target == NULL)
@@ -165,16 +165,16 @@ bool TargetIniProperty(const struct IniParserState *parser, const char *key, con
     return true;
 }
 
-bool LibraryIniSection(struct IniParserState *parser, const char *section)
+bool LibraryIniSection(sIniParserState *parser, const char *section)
 {
     if (!parser->has_errors)
         parser->section_data = Library_Create(strdup(section));
     return true;
 }
 
-bool LibraryIniProperty(const struct IniParserState *parser, const char *key, const char *value)
+bool LibraryIniProperty(const sIniParserState *parser, const char *key, const char *value)
 {
-    struct Library *lib = (struct Library *)parser->section_data;
+    sLibrary *lib = (sLibrary *)parser->section_data;
 
     if (!parser->has_errors && lib == NULL)
     {
@@ -262,7 +262,7 @@ int main(int argc, char *argv[])
     if (cake_task == CAKE_TASK_LIST_TARGETS)
     {
         printf("Available targets:\n\n");
-        for (const struct Target *target = cake_first_target; target != NULL; target = target->next)
+        for (const sTarget *target = cake_first_target; target != NULL; target = target->next)
         {
             printf("%s\n", target->name);
         }

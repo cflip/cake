@@ -2,7 +2,7 @@
 
 #include <assert.h>
 
-void MsvcFormatSingleInvoke(struct CmdBuffer *cmd, const struct Target *target, const struct CmdBuffer *cflags, const struct CmdBuffer *lflags)
+void MsvcFormatSingleInvoke(sCmdBuffer *cmd, const sTarget *target, const sCmdBuffer *cflags, const sCmdBuffer *lflags)
 {
     Cmd_Append(cmd, "cl");
     Cmd_Append(cmd, cflags->text);
@@ -24,9 +24,9 @@ void MsvcFormatSingleInvoke(struct CmdBuffer *cmd, const struct Target *target, 
 }
 
 void MsvcAddOptions(
-    const struct Target *target,
-    struct CmdBuffer *cflags, struct CmdBuffer *lflags,
-    const struct CompilerOptions *cc_opts, const struct LinkerOptions *ld_opts)
+    const sTarget *target,
+    sCmdBuffer *cflags, sCmdBuffer *lflags,
+    const sCompilerOptions *cc_opts, const sLinkerOptions *ld_opts)
 {
     Cmd_Append(cflags, "/nologo");
 
@@ -69,7 +69,7 @@ void MsvcAddOptions(
     }
 }
 
-void MsvcAddLibrary(struct CmdBuffer *cflags, struct CmdBuffer *lflags, const struct Library *lib)
+void MsvcAddLibrary(sCmdBuffer *cflags, sCmdBuffer *lflags, const sLibrary *lib)
 {
     if (lib->include_path)
         Cmd_AppendFmt(cflags, "/I%s", lib->include_path);

@@ -5,13 +5,13 @@
 
 // TODO: Get rid of crappy linked lists and use a hash table or something
 
-struct Library *cake_first_library = NULL;
+sLibrary *cake_first_library = NULL;
 
-struct Library *Library_Create(const char *name)
+sLibrary *Library_Create(const char *name)
 {
-    struct Library *lib = malloc(sizeof(struct Library));
+    sLibrary *lib = malloc(sizeof(sLibrary));
 
-    memset(lib, 0, sizeof(struct Library));
+    memset(lib, 0, sizeof(sLibrary));
     lib->next = cake_first_library;
     lib->name = name;
 
@@ -20,9 +20,9 @@ struct Library *Library_Create(const char *name)
     return lib;
 }
 
-struct Library *Library_Find(const char *name)
+sLibrary *Library_Find(const char *name)
 {
-    for (struct Library *lib = cake_first_library; lib != NULL; lib = lib->next)
+    for (sLibrary *lib = cake_first_library; lib != NULL; lib = lib->next)
     {
         if (strcmp(lib->name, name) == 0)
             return lib;

@@ -4,9 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern void MsvcFormatSingleInvoke(struct CmdBuffer *cmd, const struct Target *target, const struct CmdBuffer *cflags, const struct CmdBuffer *lflags);
-extern void MsvcAddOptions(const struct Target *target, struct CmdBuffer *cflags, struct CmdBuffer *lflags, const struct CompilerOptions *cc_opts, const struct LinkerOptions *ld_opts);
-extern void MsvcAddLibrary(struct CmdBuffer *cflags, struct CmdBuffer *lflags, const struct Library *lib);
+extern void MsvcFormatSingleInvoke(sCmdBuffer *cmd, const sTarget *target, const sCmdBuffer *cflags, const sCmdBuffer *lflags);
+extern void MsvcAddOptions(const sTarget *target, sCmdBuffer *cflags, sCmdBuffer *lflags, const sCompilerOptions *cc_opts, const sLinkerOptions *ld_opts);
+extern void MsvcAddLibrary(sCmdBuffer *cflags, sCmdBuffer *lflags, const sLibrary *lib);
 
 const char *SUBSYSTEM_NAMES[] = {
     "BOOT_APPLICATION",
@@ -20,7 +20,7 @@ const char *SUBSYSTEM_NAMES[] = {
     "WINDOWS",
 };
 
-static void ApplyBuildProfile(enum BuildProfile profile, struct CompilerOptions *cc_opts, struct LinkerOptions *ld_opts)
+static void ApplyBuildProfile(eBuildProfile profile, sCompilerOptions *cc_opts, sLinkerOptions *ld_opts)
 {
     switch (profile)
     {
@@ -36,14 +36,14 @@ static void ApplyBuildProfile(enum BuildProfile profile, struct CompilerOptions 
     }
 }
 
-static bool AddTargetLibraries(const struct Target *target, struct CmdBuffer *cflags, struct CmdBuffer *lflags)
+static bool AddTargetLibraries(const sTarget *target, sCmdBuffer *cflags, sCmdBuffer *lflags)
 {
     char *strtok_ctx = NULL;
     const char *lib_name = strtok_r(target->libraries, " ,", &strtok_ctx);
 
     while (lib_name != NULL)
     {
-        struct Library *lib = Library_Find(lib_name);
+        sLibrary *lib = Library_Find(lib_name);
         if (lib == NULL)
         {
             fprintf(stderr, "%s: target '%s' has unknown library '%s'\n", cake_exe_name, target->name, lib_name);
@@ -59,8 +59,8 @@ static bool AddTargetLibraries(const struct Target *target, struct CmdBuffer *cf
 }
 
 static bool BuildTarget(
-    const struct Target *target, const char *compiler,
-    struct CompilerOptions cc_opts, struct LinkerOptions ld_opts)
+    const sTarget *target, const char *compiler,
+    sCompilerOptions cc_opts, sLinkerOptions ld_opts)
 {
     // Part 1: Converting high level options to cflags and lflags
 
@@ -71,8 +71,8 @@ static bool BuildTarget(
 
     printf("\nbuilding %s\n", target->name);
 
-    struct CmdBuffer cflags = Cmd_Init();
-    struct CmdBuffer lflags = Cmd_Init();
+    sCmdBuffer cflags = Cmd_Init();
+    sCmdBuffer lflags = Cmd_Init();
 
     ApplyBuildProfile(target->build_profile, &cc_opts, &ld_opts);
 
@@ -89,7 +89,7 @@ static bool BuildTarget(
     // Part 2: Putting the full command together from cflags and lflags
     // Will involve multiple compiler invocations once incremental builds are added
 
-    struct CmdBuffer cmd = Cmd_Init();
+    sCmdBuffer cmd = Cmd_Init();
 
     MsvcFormatSingleInvoke(&cmd, target, &cflags, &lflags);
 
@@ -107,7 +107,7 @@ static bool BuildTarget(
     return true;
 }
 
-bool DoBuild(enum BuildProfile default_profile, bool build_all_targets)
+bool DoBuild(eBuildProfile default_profile, bool build_all_targets)
 {
 #if defined(CAKE_PLATFORM_WINDOWS)
     // TODO: This only needs to happen if we are using cl.exe specifically
@@ -121,13 +121,13 @@ bool DoBuild(enum BuildProfile default_profile, bool build_all_targets)
     }
 #endif
 
-    struct CompilerOptions cflags = {
+    sCompilerOptions cflags = {
         .enable_warnings = true,
         .binary_path = ".bin" CAKE_PATHSEP_STR,
         .object_path = ".build" CAKE_PATHSEP_STR,
     };
 
-    struct LinkerOptions lflags = { 0 };
+    sLinkerOptions lflags = { 0 };
 
     if (cflags.binary_path != NULL && !OS_CreateDirectory(cflags.binary_path))
     {
@@ -144,7 +144,7 @@ bool DoBuild(enum BuildProfile default_profile, bool build_all_targets)
     const char *compiler = "cl";
     printf("COMPILER: %s\n", compiler);
 
-    for (struct Target *target = cake_first_target; target != NULL; target = target->next)
+    for (sTarget *target = cake_first_target; target != NULL; target = target->next)
     {
         if (!build_all_targets && !target->needs_build)
             continue;
