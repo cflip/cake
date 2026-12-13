@@ -8,6 +8,27 @@ extern void MsvcFormatSingleInvoke(sCmdBuffer *cmd, const sTarget *target, const
 extern void MsvcAddOptions(const sTarget *target, sCmdBuffer *cflags, sCmdBuffer *lflags, const sCompilerOptions *cc_opts, const sLinkerOptions *ld_opts);
 extern void MsvcAddLibrary(sCmdBuffer *cflags, sCmdBuffer *lflags, const sLibrary *lib);
 
+typedef void (*fnFormatSingleInvoke)(sCmdBuffer *cmd, const sTarget *target, const sCmdBuffer *cflags, const sCmdBuffer *lflags);
+typedef void (*fnAddOptions)(const sTarget *target, sCmdBuffer *cflags, sCmdBuffer *lflags, const sCompilerOptions *cc_opts, const sLinkerOptions *ld_opts);
+typedef void (*fnAddLibrary)(sCmdBuffer *cflags, sCmdBuffer *lflags, const sLibrary *lib);
+
+typedef struct
+{
+	const char *name;
+	fnFormatSingleInvoke format_single_invoke;
+	fnAddOptions add_options;
+	fnAddLibrary add_library;
+} sCompiler;
+
+enum
+{
+	COMPILER_MSVC
+};
+
+static const sCompiler compilers[] = {
+	{ "msvc", MsvcFormatSingleInvoke, MsvcAddOptions, MsvcAddLibrary }
+};
+
 const char *SUBSYSTEM_NAMES[] = {
     "BOOT_APPLICATION",
     "CONSOLE",
@@ -36,7 +57,7 @@ static void ApplyBuildProfile(eBuildProfile profile, sCompilerOptions *cc_opts, 
     }
 }
 
-static bool AddTargetLibraries(const sTarget *target, sCmdBuffer *cflags, sCmdBuffer *lflags)
+static bool AddTargetLibraries(const sTarget *target, const sCompiler *cc, sCmdBuffer *cflags, sCmdBuffer *lflags)
 {
     char *strtok_ctx = NULL;
     const char *lib_name = strtok_r(target->libraries, " ,", &strtok_ctx);
@@ -50,7 +71,7 @@ static bool AddTargetLibraries(const sTarget *target, sCmdBuffer *cflags, sCmdBu
             return false;
         }
 
-	MsvcAddLibrary(cflags, lflags, lib);
+	cc->add_library(cflags, lflags, lib);
 
         lib_name = strtok_r(NULL, " ,", &strtok_ctx);
     }
@@ -58,9 +79,7 @@ static bool AddTargetLibraries(const sTarget *target, sCmdBuffer *cflags, sCmdBu
     return true;
 }
 
-static bool BuildTarget(
-    const sTarget *target, const char *compiler,
-    sCompilerOptions cc_opts, sLinkerOptions ld_opts)
+static bool BuildTarget(const sTarget *target, const sCompiler *cc, sCompilerOptions cc_opts, sLinkerOptions ld_opts)
 {
     // Part 1: Converting high level options to cflags and lflags
 
@@ -76,9 +95,9 @@ static bool BuildTarget(
 
     ApplyBuildProfile(target->build_profile, &cc_opts, &ld_opts);
 
-    MsvcAddOptions(target, &cflags, &lflags, &cc_opts, &ld_opts);
+    cc->add_options(target, &cflags, &lflags, &cc_opts, &ld_opts);
 
-    if (target->libraries != NULL && !AddTargetLibraries(target, &cflags, &lflags))
+    if (target->libraries != NULL && !AddTargetLibraries(target, cc, &cflags, &lflags))
     {
         return true;
     }
@@ -91,12 +110,12 @@ static bool BuildTarget(
 
     sCmdBuffer cmd = Cmd_Init();
 
-    MsvcFormatSingleInvoke(&cmd, target, &cflags, &lflags);
+    cc->format_single_invoke(&cmd, target, &cflags, &lflags);
 
     int retval = system(cmd.text);
     if (retval != 0)
     {
-        fprintf(stderr, "%s: %s returned %d, quitting\n", cake_exe_name, compiler, retval);
+        fprintf(stderr, "\n%s\n-> exit code %d, quitting\n", cmd.text, retval);
         return false;
     }
 
@@ -141,8 +160,8 @@ bool DoBuild(eBuildProfile default_profile, bool build_all_targets)
         return false;
     }
 
-    const char *compiler = "cl";
-    printf("COMPILER: %s\n", compiler);
+    const sCompiler *compiler = &compilers[COMPILER_MSVC];
+    printf("COMPILER: %s\n", compiler->name);
 
     for (sTarget *target = cake_first_target; target != NULL; target = target->next)
     {
