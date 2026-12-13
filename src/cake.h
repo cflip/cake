@@ -42,49 +42,49 @@ extern char cake_config_path[CAKE_MAX_PATH];
 // cmdbuf.c
 //
 
-struct CmdBuffer
+typedef struct
 {
     char  *text;
     size_t length;
     size_t capacity;
-};
+} sCmdBuffer;
 
-struct CmdBuffer Cmd_Init(void);
-void Cmd_Free(struct CmdBuffer *cmd);
+sCmdBuffer Cmd_Init(void);
+void Cmd_Free(sCmdBuffer *cmd);
 
-void Cmd_Append(struct CmdBuffer *cmd, const char *option);
-void Cmd_AppendFmt(struct CmdBuffer *cmd, const char *fmt, ...);
+void Cmd_Append(sCmdBuffer *cmd, const char *option);
+void Cmd_AppendFmt(sCmdBuffer *cmd, const char *fmt, ...);
 
 //
 // parse_ini.c
 //
 
-enum IniParseResult
+typedef enum
 {
     INI_RESULT_OK,
     INI_RESULT_ERROR,
     INI_RESULT_NO_FILE,
-};
+} eIniParseResult;
 
-struct IniParserState
+typedef struct
 {
     void *section_data;
     const char *file;
     size_t line;
     bool has_errors;
-};
+} sIniParserState;
 
 // NOTE: Strings passed here are temporary
-typedef bool (*IniSectionCallback)(struct IniParserState *, const char *section);
-typedef bool (*IniPropertyCallback)(const struct IniParserState *, const char *key, const char *value);
+typedef bool (*IniSectionCallback)(sIniParserState *, const char *section);
+typedef bool (*IniPropertyCallback)(const sIniParserState *, const char *key, const char *value);
 
-enum IniParseResult INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback);
+eIniParseResult INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback);
 
 //
 // build.c
 //
 
-struct CompilerOptions
+typedef struct
 {
     bool enable_optimization;
     bool enable_debug_info;
@@ -92,11 +92,11 @@ struct CompilerOptions
     bool enable_warnings;
     char *binary_path;
     char *object_path;
-};
+} sCompilerOptions;
 
 // Values that can be accepted by the /SUBSYTEM flag for link.exe; the Type of executable file that the linker should generate.
 // This is a bit overkill, realistically it'll just be CONSOLE or WINDOWS for what I use this build system for.
-enum WindowsSubsystemType
+typedef enum 
 {
     SUBSYSTEM_UNSPECIFIED,
     SUBSYSTEM_BOOT_APPLICATION,
@@ -108,41 +108,41 @@ enum WindowsSubsystemType
     SUBSYSTEM_NATIVE,
     SUBSYSTEM_POSIX,
     SUBSYSTEM_WINDOWS,
-};
+} eWindowsSubsystemType;
 extern const char *SUBSYSTEM_NAMES[];
 
-struct LinkerOptions
+typedef struct
 {
-    enum WindowsSubsystemType subsystem;
-};
+    eWindowsSubsystemType subsystem;
+} sLinkerOptions;
 
-enum BuildProfile
+typedef enum
 {
     BUILD_PROFILE_NONE, // Nothing extra is specified to the compiler
     BUILD_PROFILE_DEBUG,
     BUILD_PROFILE_RELEASE
-};
+} eBuildProfile;
 
-bool DoBuild(enum BuildProfile default_profile, bool build_all_targets);
+bool DoBuild(eBuildProfile default_profile, bool build_all_targets);
 
 //
 // library.c
 //
 
-struct Library
+typedef struct Library
 {
     struct Library *next;
     char const *name;
     char *include_path;
     char *library_path;
     char *library_file;
-    enum WindowsSubsystemType subsystem;
-};
+    eWindowsSubsystemType subsystem;
+} sLibrary;
 
-extern struct Library *cake_first_library;
+extern sLibrary *cake_first_library;
 
-struct Library *Library_Create(const char *name);
-struct Library *Library_Find(const char *name);
+sLibrary *Library_Create(const char *name);
+sLibrary *Library_Find(const char *name);
 
 //
 // osutil.c
@@ -174,19 +174,19 @@ bool SetMSVCEnvironmentVars(void);
 // target.c
 //
 
-struct Target
+typedef struct Target
 {
     struct Target *next;
     char *name;
     char *source;
     // May contain multiple libraries comma separated
     char *libraries;
-    enum BuildProfile build_profile;
+    eBuildProfile build_profile;
     bool needs_build;
-};
+} sTarget;
 
-struct Target *Target_Create(char *name);
-struct Target *Target_Find(const char *name);
-struct Target *Target_FindOrCreate(char *name);
+sTarget *Target_Create(char *name);
+sTarget *Target_Find(const char *name);
+sTarget *Target_FindOrCreate(char *name);
 
-extern struct Target *cake_first_target;
+extern sTarget *cake_first_target;

@@ -7,7 +7,7 @@
 
 #define CMD_INITIAL_CAPACITY 512
 
-static void Cmd_Add(struct CmdBuffer *cmd, const char *string)
+static void Cmd_Add(sCmdBuffer *cmd, const char *string)
 {
     size_t count = strnlen(string, cmd->capacity);
     if ((cmd->length + count) >= cmd->capacity)
@@ -22,9 +22,9 @@ static void Cmd_Add(struct CmdBuffer *cmd, const char *string)
     cmd->length += count;
 }
 
-struct CmdBuffer Cmd_Init(void)
+sCmdBuffer Cmd_Init(void)
 {
-    struct CmdBuffer result = {
+    sCmdBuffer result = {
         .text = calloc(1, CMD_INITIAL_CAPACITY),
         .length = 0,
         .capacity = CMD_INITIAL_CAPACITY, // Space for null terminator
@@ -32,12 +32,12 @@ struct CmdBuffer Cmd_Init(void)
     return result;
 }
 
-void Cmd_Free(struct CmdBuffer *cmd)
+void Cmd_Free(sCmdBuffer *cmd)
 {
     free(cmd->text);
 }
 
-void Cmd_Append(struct CmdBuffer *cmd, const char *option)
+void Cmd_Append(sCmdBuffer *cmd, const char *option)
 {
     if (cmd->length > 0)
     {
@@ -46,7 +46,7 @@ void Cmd_Append(struct CmdBuffer *cmd, const char *option)
     Cmd_Add(cmd, option);
 }
 
-void Cmd_AppendFmt(struct CmdBuffer *cmd, const char *fmt, ...)
+void Cmd_AppendFmt(sCmdBuffer *cmd, const char *fmt, ...)
 {
     char buffer[512];
     va_list args;

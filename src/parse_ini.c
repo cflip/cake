@@ -27,9 +27,9 @@ static void StrTrimEnd(char *str)
     end[1] = '\0';
 }
 
-enum IniParseResult INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback)
+eIniParseResult INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback)
 {
-    struct IniParserState state = {
+    sIniParserState state = {
         .section_data = NULL,
         .file = filename,
         .line = 0,

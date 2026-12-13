@@ -3,14 +3,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-struct Target *cake_first_target = NULL;
+sTarget *cake_first_target = NULL;
 
-struct Target *Target_Create(char *name)
+sTarget *Target_Create(char *name)
 {
-    static struct Target *last_target = NULL;
+    static sTarget *last_target = NULL;
 
-    struct Target *target;
-    target = malloc(sizeof(struct Target));
+    sTarget *target;
+    target = malloc(sizeof(sTarget));
     target->next = NULL;
     target->name = name;
     target->source = NULL;
@@ -32,9 +32,9 @@ struct Target *Target_Create(char *name)
     return target;
 }
 
-struct Target *Target_Find(const char *name)
+sTarget *Target_Find(const char *name)
 {
-    for (struct Target *t = cake_first_target; t != NULL; t = t->next)
+    for (sTarget *t = cake_first_target; t != NULL; t = t->next)
     {
         if (strcmp(t->name, name) == 0)
             return t;
@@ -42,9 +42,9 @@ struct Target *Target_Find(const char *name)
     return NULL;
 }
 
-struct Target *Target_FindOrCreate(char *name)
+sTarget *Target_FindOrCreate(char *name)
 {
-    struct Target *t = Target_Find(name);
+    sTarget *t = Target_Find(name);
     if (t == NULL)
     {
         t = Target_Create(name);
