@@ -23,7 +23,6 @@ Incomplete features:
 
 Major features:
 - (v0.1) C++ support
-- (v0.2) Support for Linux & gcc/clang
 - (v0.2) Package manager integration:
   - pkg-config
   - vcpkg
