@@ -78,8 +78,16 @@ enum CPUArch OS_GetCPUArch(void)
 
 void OS_GetConfigPath(char *path)
 {
-    // TODO: Read the user's config instead of hardcoding
-    strcpy(path, "~/.config/cake/");
+    char *home_path = getenv("HOME");
+    if (home_path == NULL)
+    {
+        fprintf(stderr, "%s: missing $HOME environment variable; "
+                "configs cannot be loaded", cake_exe_name);
+        return;
+    }
+    // TODO: Again with the terrible C string functions
+    strcpy(path, home_path);
+    strcat(path, "/.config/cake");
 }
 
 #endif
