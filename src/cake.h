@@ -118,12 +118,18 @@ typedef struct
 
 typedef enum
 {
+	COMPILER_MSVC,
+	COMPILER_GCC
+} eCompilerId;
+
+typedef enum
+{
     BUILD_PROFILE_NONE, // Nothing extra is specified to the compiler
     BUILD_PROFILE_DEBUG,
     BUILD_PROFILE_RELEASE
 } eBuildProfile;
 
-bool DoBuild(eBuildProfile default_profile, bool build_all_targets);
+bool DoBuild(eCompilerId compiler_id, eBuildProfile default_profile, bool build_all_targets);
 
 //
 // library.c
