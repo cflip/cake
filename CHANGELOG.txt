@@ -1,3 +1,7 @@
+v0.2.0          Dec 14th, 2026
+    + GCC is now detected and supported
+    * The full compiler command is now printed if the command failed
+
 v0.1.1          Dec 7th, 2026
     + You can now specify the build profile per-target
     * Command line argument parser reports more errors
