@@ -280,6 +280,15 @@ int main(int argc, char *argv[])
         cake_first_target->needs_build = true;
     }
 
+#if defined(CAKE_PLATFORM_WINDOWS)
+    // TODO: Implement some better logic for determining which compiler to use by default,
+    //       and of course allow configuration on the command line.
+    if (HasGccOnPath())
+    {
+        default_compiler = COMPILER_GCC;
+    }
+#endif
+
     if (!DoBuild(default_compiler, default_build_profile, cake_task == CAKE_TASK_BUILD_ALL))
     {
         return EXIT_FAILURE;
