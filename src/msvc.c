@@ -7,6 +7,18 @@
 
 #define VCVARSPATH "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat"
 
+bool HasGccOnPath()
+{
+    char buffer[MAX_PATH];
+    char *file_part = NULL;
+    if (SearchPathA(NULL, "gcc", ".exe", MAX_PATH, buffer, &file_part) == 0)
+    {
+        return false;
+    }
+    printf("found gcc at: %s\n", buffer);
+    return true;
+}
+
 bool HasMSVCEnvironment(void)
 {
     return GetEnvironmentVariableA("VCToolsVersion", NULL, 0) != 0;

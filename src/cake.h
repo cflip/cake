@@ -171,6 +171,8 @@ void OS_GetConfigPath(char *path);
 
 #if defined(CAKE_PLATFORM_WINDOWS)
 
+bool HasGccOnPath();
+
 bool HasMSVCEnvironment(void);
 bool SetMSVCEnvironmentVars(void);
 
