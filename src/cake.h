@@ -23,10 +23,10 @@
 #define CAKE_PATHSEP_STR "/"
 #endif
 
+// I hate C stdlib string functions so much
 #if defined(CAKE_PLATFORM_WINDOWS)
 #define strtok_r strtok_s
 #define strdup _strdup
-#define strnlen strnlen_s
 #endif
 
 #define CAKE_MAX_PATH 260
