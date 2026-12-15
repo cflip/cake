@@ -1,31 +1,9 @@
 #include "cake.h"
 
-#include <ctype.h>
 #include <stdio.h>
-#include <string.h>
 
 // TODO: How should truncation be handled?
 #define CAKE_MAX_LINE 256
-
-static char *StrTrimStart(char *str)
-{
-    while (isspace(*str)) str++;
-    return str;
-}
-
-static void StrTrimEnd(char *str)
-{
-    // TODO: There's a more efficient way to write this function
-    size_t len = strlen(str);
-    char *end;
-    for (end = str + len - 1; isspace(*end); end--)
-    {
-        if (end <= str)
-            return;
-    }
-    // `end` is not on a space character when the loop exits
-    end[1] = '\0';
-}
 
 eIniParseResult INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback)
 {
@@ -58,7 +36,7 @@ eIniParseResult INI_ParseFile(const char *filename, IniSectionCallback section_c
         case ';':
             continue;
         case '[': {
-            char *end = strchr(head, ']');
+            char *end = StrFind(head, ']');
             if (end == NULL)
             {
                 fprintf(stderr, "%s:%zu: expected ']' closing section\n", filename, state.line);
@@ -72,7 +50,7 @@ eIniParseResult INI_ParseFile(const char *filename, IniSectionCallback section_c
             break;
         }
         default: {
-            char *equ = strchr(head, '=');
+            char *equ = StrFind(head, '=');
             if (equ == NULL)
             {
                 fprintf(stderr, "%s:%zu: expected key/value pair with '='\n", filename, state.line);

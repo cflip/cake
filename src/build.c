@@ -2,7 +2,6 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 extern void MsvcFormatSingleInvoke(sCmdBuffer *cmd, const sTarget *target, const sCmdBuffer *cflags, const sCmdBuffer *lflags);
 extern void MsvcAddOptions(const sTarget *target, sCmdBuffer *cflags, sCmdBuffer *lflags, const sCompilerOptions *cc_opts, const sLinkerOptions *ld_opts);
@@ -60,7 +59,7 @@ static void ApplyBuildProfile(eBuildProfile profile, sCompilerOptions *cc_opts, 
 static bool AddTargetLibraries(const sTarget *target, const sCompiler *cc, sCmdBuffer *cflags, sCmdBuffer *lflags)
 {
     char *strtok_ctx = NULL;
-    const char *lib_name = strtok_r(target->libraries, " ,", &strtok_ctx);
+    const char *lib_name = StrSplitIter(target->libraries, " ,", &strtok_ctx);
 
     while (lib_name != NULL)
     {
@@ -73,7 +72,7 @@ static bool AddTargetLibraries(const sTarget *target, const sCompiler *cc, sCmdB
 
 	cc->add_library(cflags, lflags, lib);
 
-        lib_name = strtok_r(NULL, " ,", &strtok_ctx);
+        lib_name = StrSplitIter(NULL, " ,", &strtok_ctx);
     }
 
     return true;

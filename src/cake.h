@@ -23,12 +23,6 @@
 #define CAKE_PATHSEP_STR "/"
 #endif
 
-// I hate C stdlib string functions so much
-#if defined(CAKE_PLATFORM_WINDOWS)
-#define strtok_r strtok_s
-#define strdup _strdup
-#endif
-
 #define CAKE_MAX_PATH 260
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -79,6 +73,20 @@ typedef bool (*IniSectionCallback)(sIniParserState *, const char *section);
 typedef bool (*IniPropertyCallback)(const sIniParserState *, const char *key, const char *value);
 
 eIniParseResult INI_ParseFile(const char *filename, IniSectionCallback section_callback, IniPropertyCallback prop_callback);
+
+//
+// util_str.c
+//
+
+size_t StrCopy(char *dst, const char *src, size_t max);
+size_t StrConcat(char *dst, const char *src, size_t max);
+char *StrDup(const char *tmp_string);
+
+char *StrFind(char *string, char c);
+char *StrSplitIter(char *string, const char *delims, char **save);
+
+char *StrTrimStart(char *str);
+void StrTrimEnd(char *str);
 
 //
 // build.c
