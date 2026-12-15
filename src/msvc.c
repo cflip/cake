@@ -15,7 +15,6 @@ bool HasGccOnPath()
     {
         return false;
     }
-    printf("found gcc at: %s\n", buffer);
     return true;
 }
 
