@@ -10,6 +10,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+size_t StrLenMax(const char *str, size_t max)
+{
+    size_t count = 0;
+    while (count < max && str[count] != '\0')
+        count++;
+    return count;
+}
+
 size_t StrCopy(char *dst, const char *src, size_t max)
 {
     size_t offset = 0;
@@ -25,9 +33,9 @@ size_t StrCopy(char *dst, const char *src, size_t max)
 
 size_t StrConcat(char *dst, const char *src, size_t max)
 {
-    size_t dst_offs = strlen(dst);
+    size_t dst_offs = StrLenMax(dst, max);
     size_t count;
-    for (count = 0; (dst_offs + count) <= max; count++)
+    for (count = 0; (dst_offs + count) < max; count++)
     {
         dst[dst_offs + count] = src[count];
         if (src[count] == '\0')
