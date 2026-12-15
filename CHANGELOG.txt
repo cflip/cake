@@ -1,3 +1,8 @@
+v0.2.1          Dec 14th, 2026
+    * Made some adjustments to internal string handling
+    * Address sanitizer is no longer enabled by default for debug builds
+    - The 'found gcc' message is gone now
+
 v0.2.0          Dec 14th, 2026
     + GCC is now detected and supported
     * The full compiler command is now printed if the command failed
