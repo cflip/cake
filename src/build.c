@@ -46,7 +46,6 @@ static void ApplyBuildProfile(eBuildProfile profile, sCompilerOptions *cc_opts, 
     {
     case BUILD_PROFILE_DEBUG:
         printf("using debug profile\n");
-        cc_opts->enable_asan = true;
         cc_opts->enable_debug_info = true;
         break;
     case BUILD_PROFILE_RELEASE:
@@ -70,7 +69,7 @@ static bool AddTargetLibraries(const sTarget *target, const sCompiler *cc, sCmdB
             return false;
         }
 
-	cc->add_library(cflags, lflags, lib);
+        cc->add_library(cflags, lflags, lib);
 
         lib_name = StrSplitIter(NULL, " ,", &strtok_ctx);
     }
